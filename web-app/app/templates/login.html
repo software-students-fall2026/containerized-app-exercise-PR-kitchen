@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Log in | PR Kitchen{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth-card">
+    <h1 class="auth-title">Log in</h1>
+
+    <!-- No action: posts back to /login. Backend auth is not wired up yet. -->
+    <form class="auth-form" method="post">
+      <label class="auth-field">
+        <span class="auth-label">Email</span>
+        <input
+          class="auth-input"
+          type="email"
+          name="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        />
+      </label>
+
+      <label class="auth-field">
+        <span class="auth-label">Password</span>
+        <input
+          class="auth-input"
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+
+      <button class="auth-button" type="submit">Sign In</button>
+    </form>
+
+    <!-- TODO: point these at real routes once they exist -->
+    <p class="auth-switch">
+      Don't have an account? <a class="auth-link" href="#">Sign up</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

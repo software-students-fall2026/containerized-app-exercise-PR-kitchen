@@ -129,3 +129,10 @@ def history():
         current_app.logger.exception("Could not load analysis history")
         return "Could not load analysis history.", 503
     return render_template("history.html", analyses=analyses)
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    """Log in page (front end only; authentication not wired up yet)."""
+    # TODO (POST): check email/password against MongoDB and start a session.
+    return render_template("login.html")

@@ -166,3 +166,10 @@ def test_history_failure(client, services):
     recent.side_effect = PyMongoError("Read failed")
 
     assert client.get("/history").status_code == 503
+
+
+def test_login_page(client):
+    """Login page loads and shows the login form."""
+    response = client.get("/login")
+    assert response.status_code == 200
+    assert b'name="password"' in response.data
