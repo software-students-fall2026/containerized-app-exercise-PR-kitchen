@@ -16,8 +16,8 @@ def app():
     return create_app({"TESTING": True, "ML_CLIENT_URL": "http://ml-test:5001"})
 
 
-@pytest.fixture
-def services(monkeypatch):
+@pytest.fixture(name="services")
+def mock_services(monkeypatch):
     """Replace the ML and database calls used by the routes."""
     detect = Mock(return_value={"people_count": 4})
     insert = Mock()
@@ -46,33 +46,34 @@ def test_get_pages(client, path):
 
 
 @pytest.mark.parametrize(
-    ("path", "fields", "count", "saved_fields"),
+    ("path", "fields", "saved_fields"),
     [
         (
             "/line",
             {"avg_service_minutes": "1.5"},
-            4,
-            {"avg_service_minutes": 1.5, "wait_minutes": 6.0},
+            {"people_count": 4, "avg_service_minutes": 1.5, "wait_minutes": 6.0},
         ),
         (
             "/line",
             {"avg_service_minutes": "0"},
-            0,
-            {"avg_service_minutes": 0.0, "wait_minutes": 0.0},
+            {"people_count": 0, "avg_service_minutes": 0.0, "wait_minutes": 0.0},
         ),
         (
             "/room",
             {"capacity": "5"},
-            4,
-            {"capacity": 5, "busyness": "Packed"},
+            {"people_count": 4, "capacity": 5, "busyness": "Packed"},
         ),
-        ("/room", {"capacity": ""}, 0, {"capacity": None, "busyness": "Quiet"}),
+        (
+            "/room",
+            {"capacity": ""},
+            {"people_count": 0, "capacity": None, "busyness": "Quiet"},
+        ),
     ],
 )
-def test_valid_submission(client, services, path, fields, count, saved_fields):
+def test_valid_submission(client, services, path, fields, saved_fields):
     """Send the photo to ML and save the calculated analysis."""
     detect, insert, _ = services
-    detect.return_value = {"people_count": count}
+    detect.return_value = {"people_count": saved_fields["people_count"]}
 
     response = post_photo(client, path, fields)
 
@@ -86,7 +87,6 @@ def test_valid_submission(client, services, path, fields, count, saved_fields):
     insert.assert_called_once()
     record = insert.call_args.args[0]
     assert record["mode"] == mode
-    assert record["people_count"] == count
     assert record["created_at"].utcoffset().total_seconds() == 0
     for field, value in saved_fields.items():
         assert record[field] == value
@@ -166,3 +166,4 @@ def test_history_failure(client, services):
     recent.side_effect = PyMongoError("Read failed")
 
     assert client.get("/history").status_code == 503
+    
