@@ -5,3 +5,84 @@ body {
   margin: 0 auto;
   padding: 1rem;
 }
+
+/* login/sign up page style*/
+.auth {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 2rem;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+
+.auth-title {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.auth-label {
+  font-size: 1rem;
+  color: #1e1e1e;
+}
+
+.auth-input {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+
+.auth-input:focus {
+  outline: 2px solid #2c2c2c;
+  outline-offset: 1px;
+}
+
+.auth-button {
+  margin-top: 0.5rem;
+  padding: 0.85rem;
+  font-size: 1rem;
+  color: #f5f5f5;
+  background: #2c2c2c;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.auth-button:hover {
+  background: #000;
+}
+
+.auth-link {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: #1e1e1e;
+  text-decoration: underline;
+}
+
+.auth-switch {
+  margin: 0.75rem 0 0;
+  color: #555;
+}
+
+.auth-switch .auth-link {
+  margin-top: 0;
+}
