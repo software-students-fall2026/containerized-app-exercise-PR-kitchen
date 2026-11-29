@@ -11,5 +11,11 @@
   </label>
   <button type="submit">Estimate wait</button>
 </form>
-<!-- TODO: show people count and estimated wait -->
-{% endblock %}
+{% if error %}
+  <p role="alert">{{ error }}</p>
+{% endif %}
+
+{% if people_count is defined %}
+  <p>People detected: {{ people_count }}</p>
+  <p>Estimated wait: {{ wait_minutes }} minutes</p>
+{% endif %}{% endblock %}

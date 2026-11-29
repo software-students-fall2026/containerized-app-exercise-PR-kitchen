@@ -1,35 +1,134 @@
 """Page routes for the web app."""
 
-from flask import Blueprint, render_template
+from datetime import datetime, timezone
+from math import isfinite
+
+from flask import Blueprint, current_app, render_template, request
+from pymongo.errors import PyMongoError
+from requests.exceptions import RequestException
+
+from . import db, estimates, ml_api
 
 bp = Blueprint("main", __name__)
 
 
+def _line_inputs():
+    """Parse the service time and return the saved form fields."""
+    message = "Enter a finite, nonnegative service time."
+    try:
+        minutes = float(request.form.get("avg_service_minutes", ""))
+    except ValueError as exc:
+        raise ValueError(message) from exc
+
+    if not isfinite(minutes) or minutes < 0:
+        raise ValueError(message)
+
+    return {"avg_service_minutes": minutes}
+
+
+def _room_inputs():
+    """Parse the optional room capacity."""
+    raw_capacity = request.form.get("capacity", "").strip()
+    if not raw_capacity:
+        return {"capacity": None}
+
+    message = "Enter a capacity of at least 1 as a whole number."
+    try:
+        capacity = int(raw_capacity)
+    except ValueError as exc:
+        raise ValueError(message) from exc
+
+    if capacity < 1:
+        raise ValueError(message)
+
+    return {"capacity": capacity}
+
+
+def _submit_analysis(mode, read_inputs, make_result):
+    """Validate a submission, request a count, and save the result."""
+    template = f"{mode}.html"
+    image = request.files.get("image")
+    if not image or not image.filename:
+        return render_template(template, error="Choose a photo to upload."), 400
+
+    try:
+        inputs = read_inputs()
+    except ValueError as exc:
+        return render_template(template, error=str(exc)), 400
+
+    try:
+        detection = ml_api.request_detection(
+            current_app.config["ML_CLIENT_URL"], image, mode
+        )
+        people_count = detection["people_count"]
+        estimates.check_count("people_count", people_count)
+    except (RequestException, KeyError, TypeError, ValueError):
+        current_app.logger.exception("People detection failed for %s", mode)
+        return render_template(template, error="Could not analyze the photo."), 502
+
+    result = make_result(people_count, **inputs)
+    try:
+        db.get_db().analyses.insert_one(
+            {
+                "mode": mode,
+                "people_count": people_count,
+                "created_at": datetime.now(timezone.utc),
+                **inputs,
+                **result,
+            }
+        )
+    except PyMongoError:
+        current_app.logger.exception("Could not save %s analysis", mode)
+        return render_template(template, error="Could not save the analysis."), 503
+
+    return render_template(template, people_count=people_count, **result)
+
+
+def _line_result(people_count, avg_service_minutes):
+    """Return the estimated wait for the line page and history record."""
+    return {
+        "wait_minutes": estimates.estimate_wait_minutes(
+            people_count, avg_service_minutes
+        )
+    }
+
+
+def _room_result(people_count, capacity):
+    """Return the busyness level for the room page and history record."""
+    return {"busyness": estimates.busyness_level(people_count, capacity)}
+
+
 @bp.get("/")
 def index():
-    """Landing page: choose the line or room workflow."""
+    """Render the landing page."""
     return render_template("index.html")
 
 
 @bp.route("/line", methods=["GET", "POST"])
 def line():
-    """Workflow 1: count people in a line and estimate the wait."""
-    # TODO (POST): send image to ML client, then estimates.estimate_wait_minutes().
+    """Count people in a line and estimate the wait."""
+    if request.method == "POST":
+        return _submit_analysis("line", _line_inputs, _line_result)
     return render_template("line.html")
 
 
 @bp.route("/room", methods=["GET", "POST"])
 def room():
-    """Workflow 2: count people in a room and estimate how busy it is."""
-    # TODO (POST): send image to ML client, then estimates.busyness_level().
+    """Count people in a room and estimate its busyness."""
+    if request.method == "POST":
+        return _submit_analysis("room", _room_inputs, _room_result)
     return render_template("room.html")
 
 
 @bp.get("/history")
 def history():
-    """Dashboard of past analyses stored in MongoDB."""
-    # TODO: load recent results with db.get_recent_analyses().
-    return render_template("history.html", analyses=[])
+    """Render the most recent analyses from MongoDB."""
+    try:
+        analyses = db.get_recent_analyses()
+    except PyMongoError:
+        current_app.logger.exception("Could not load analysis history")
+        return "Could not load analysis history.", 503
+    return render_template("history.html", analyses=analyses)
 
 
 @bp.route("/login", methods=["GET", "POST"])
