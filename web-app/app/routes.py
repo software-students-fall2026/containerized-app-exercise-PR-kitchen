@@ -30,3 +30,10 @@ def history():
     """Dashboard of past analyses stored in MongoDB."""
     # TODO: load recent results with db.get_recent_analyses().
     return render_template("history.html", analyses=[])
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    """Log in page (front end only; authentication not wired up yet)."""
+    # TODO (POST): check email/password against MongoDB and start a session.
+    return render_template("login.html")
