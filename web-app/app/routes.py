@@ -103,6 +103,17 @@ def index():
     """Render the landing page."""
     return render_template("index.html")
 
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    """Register page."""
+    # TODO: Create the user account in MongoDB
+    return render_template("register.html")
+
+@bp.route("/dashboard", methods=["GET", "POST"])
+def dashboard():
+    """Dashboard page."""
+    return render_template("dashboard.html")
+
 
 @bp.route("/line", methods=["GET", "POST"])
 def line():

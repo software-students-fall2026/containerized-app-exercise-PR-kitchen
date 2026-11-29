@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | PR Kitchen{% endblock %}
+{% block content %}
+
+<h1>Dashboard</h1>
+
+<p>Are you waiting in a line outside? Or are you waiting to be seated?</p>
+
+<section>
+    <h2>Line Wait Time Estimator</h2>
+    <p>Upload a photo of a line to estimate how long you will need to wait.</p>
+    <a href="/line">Estimate wait time</a>
+</section>
+
+<section>
+    <h2>Restaurant Busy-ness Estimator</h2>
+    <p>Upload a photo of a restaurant to estimate how busy it is.</p>
+    <a href="/room">Check busyness</a>
+</section>
+
+<section>
+    <h2>Analysis History</h2>
+    <p>View your previous analyses.</p>
+    <a href="/history">View history</a>
+</section>
+
+{% endblock %}
