@@ -11,7 +11,7 @@ from . import db, estimates, ml_api
 
 bp = Blueprint("main", __name__)
 
-# Temporary publication time for placeholder lines !!! before we get time upload time from mongodb, 
+# Temporary publication time for placeholder lines !!! before we get time upload time from mongodb,
 # so timestamp is created when the server starts
 published_at = datetime.now(timezone.utc)
 
