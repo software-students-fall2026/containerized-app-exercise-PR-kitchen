@@ -11,6 +11,10 @@ from . import db, estimates, ml_api
 
 bp = Blueprint("main", __name__)
 
+# Temporary publication time for placeholder lines !!! before we get time upload time from mongodb,
+# so timestamp is created when the server starts
+published_at = datetime.now(timezone.utc)
+
 
 def _line_inputs():
     """Parse the service time and return the saved form fields."""
@@ -114,7 +118,21 @@ def register():
 @bp.route("/dashboard", methods=["GET", "POST"])
 def dashboard():
     """Dashboard page."""
-    return render_template("dashboard.html")
+    # TODO: Retrieve published lines from MongoDB.
+    lines = [
+        {
+            "restaurant_name": "Restaurant 1",
+            "wait_minutes": 15,
+            "published_at": published_at.isoformat(),
+        },
+        {
+            "restaurant_name": "Restaurant 2",
+            "wait_minutes": 25,
+            "published_at": published_at.isoformat(),
+        },
+    ]
+
+    return render_template("dashboard.html", lines=lines)
 
 
 @bp.route("/line", methods=["GET", "POST"])
