@@ -166,4 +166,3 @@ def test_history_failure(client, services):
     recent.side_effect = PyMongoError("Read failed")
 
     assert client.get("/history").status_code == 503
-    
