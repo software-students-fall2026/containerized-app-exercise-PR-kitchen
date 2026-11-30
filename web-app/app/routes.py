@@ -234,14 +234,20 @@ def room():
     return render_template("room.html")
 
 
+@bp.get("/profile", endpoint="profile")
 @bp.get("/history")
 def history():
-    """Render the most recent analyses from MongoDB."""
+    """Show recent analyses owned by the signed-in user."""
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("main.login"), code=303)
+
     try:
-        analyses = db.get_recent_analyses()
+        analyses = db.get_recent_analyses(user_id=user_id)
     except PyMongoError:
         current_app.logger.exception("Could not load analysis history")
         return "Could not load analysis history.", 503
+
     return render_template("history.html", analyses=analyses)
 
 
