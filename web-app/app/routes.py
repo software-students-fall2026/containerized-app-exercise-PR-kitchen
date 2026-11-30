@@ -18,9 +18,9 @@ from flask import (
 from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
 
-from . import db, estimates, ml_api
-
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from . import db, estimates, ml_api
 
 bp = Blueprint("main", __name__)
 
