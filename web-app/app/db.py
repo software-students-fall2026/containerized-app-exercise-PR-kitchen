@@ -19,6 +19,7 @@ def get_recent_analyses(limit: int = 20) -> list[dict]:
         analyses.append(document)
     return analyses
 
+
 def get_analysis_stats() -> dict:
     """Return counts and averages for saved line and room analyses."""
     pipeline = [
