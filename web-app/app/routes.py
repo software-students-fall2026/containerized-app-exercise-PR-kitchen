@@ -285,7 +285,11 @@ def publish_analysis(analysis_id):
 
     try:
         update = db.get_db().analyses.update_one(
-            {"_id": record_id, "mode": {"$in": ["line", "room"]}},
+            {
+                "_id": record_id,
+                "user_id": user_id,
+                "mode": {"$in": ["line", "room"]},
+            },
             {
                 "$set": {
                     "restaurant_name": restaurant_name,
