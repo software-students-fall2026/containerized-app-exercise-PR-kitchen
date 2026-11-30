@@ -193,3 +193,15 @@ def test_login_page(client):
     response = client.get("/login")
     assert response.status_code == 200
     assert b'name="password"' in response.data
+
+
+def test_line_result_page(client, services):
+    """A successful line upload shows the results page with the photo."""
+    detect, update, _ = services
+
+    response = post_photo(client, "/line", {"avg_service_minutes": "1.5"})
+    assert response.status_code == 200
+    assert b"Estimated wait" in response.data
+    assert b"data:" in response.data
+    detect.assert_called_once()
+    update.assert_called_once()
