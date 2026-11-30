@@ -158,7 +158,8 @@ def test_invalid_detection_result(client, services, detection):
     assert post_photo(client, "/room", {}).status_code == 502
     update.assert_not_called()
 
-@pytest.mark.usefixtures("signed_in_client")    
+
+@pytest.mark.usefixtures("signed_in_client")
 def test_save_failure(client, services):
     """Return 503 when MongoDB cannot save the analysis."""
     _, update, _ = services
