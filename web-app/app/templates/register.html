@@ -1,21 +1,26 @@
-
 {% extends "base.html" %}
-{% block title %}Line wait | PR Kitchen{% endblock %}
+{% block title %}Register | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+{% endblock %}
 {% block content %}
-<h1>Register</h1>
-<form method="post">
-  <label>Email
-    <input type="email" name="email" required />
-  </label>
-  <label>Password
-    <input type="password" name="password" required />
-  </label>
-  
-  <button type="submit">Login</button>
-</form>
-
-<p>Already have an account?
-    <a href="/login">Login</a>
-    
-</p>
+<section class="auth">
+  <div class="auth-card">
+    <h1 class="auth-title">Register</h1>
+    <form class="auth-form" method="post">
+      <label class="auth-field">
+        <span class="auth-label">Email</span>
+        <input class="auth-input" type="email" name="email" required />
+      </label>
+      <label class="auth-field">
+        <span class="auth-label">Password</span>
+        <input class="auth-input" type="password" name="password" required />
+      </label>
+      <button class="auth-button" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">
+      Already have an account? <a class="auth-link" href="{{ url_for('main.login') }}">Log in</a>
+    </p>
+  </div>
+</section>
 {% endblock %}
