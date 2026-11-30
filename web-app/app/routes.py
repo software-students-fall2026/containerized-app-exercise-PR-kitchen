@@ -5,7 +5,15 @@ from math import isfinite
 from base64 import b64encode
 
 from bson import ObjectId
-from flask import Blueprint, current_app, render_template, request, session, redirect, jsonify
+from flask import (
+    Blueprint,
+    current_app,
+    render_template,
+    request,
+    session,
+    redirect,
+    jsonify,
+)
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
@@ -198,6 +206,8 @@ def stats():
     except PyMongoError:
         current_app.logger.exception("Could not load analysis statistics")
         return jsonify(error="Could not load analysis statistics."), 503
+
+
 # TODO: add a POST route (e.g. /analyses/<id>/publish) that saves
 # restaurant_name and published_at on the analysis, then redirects to the
 # dashboard. The Post button on line_result.html / room_result.html is UI-only
