@@ -108,7 +108,8 @@ def _submit_analysis(mode, read_inputs, make_result):
     result = make_result(people_count, **inputs)
     try:
         update = db.get_db().analyses.update_one(
-            {"_id": analysis_id}, {"$set": {**inputs, **result}}
+            {"_id": analysis_id},
+            {"$set": {**inputs, **result, "user_id": session["user_id"]}},
         )
     except PyMongoError:
         current_app.logger.exception("Could not save %s analysis", mode)
