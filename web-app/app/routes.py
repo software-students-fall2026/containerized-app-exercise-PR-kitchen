@@ -190,6 +190,12 @@ def history():
     return render_template("history.html", analyses=analyses)
 
 
+# TODO: add a POST route (e.g. /analyses/<id>/publish) that saves
+# restaurant_name and published_at on the analysis, then redirects to the
+# dashboard. The Post button on line_result.html / room_result.html is UI-only
+# until this exists; it also needs the analysis id passed to those templates.
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     """Log in page (front end only; authentication not wired up yet)."""
