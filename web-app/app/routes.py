@@ -130,6 +130,7 @@ def history():
         return "Could not load analysis history.", 503
     return render_template("history.html", analyses=analyses)
 
+
 @bp.get("/api/stats")
 def stats():
     """Return statistics for saved analyses as JSON."""
