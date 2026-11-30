@@ -254,3 +254,103 @@ def test_stats_database_failure(client, monkeypatch):
     assert response.status_code == 503
     assert response.get_json() == {"error": "Could not load analysis statistics."}
 
+@pytest.fixture(name="users")
+def mock_users(monkeypatch):
+    """Replace the MongoDB users collection."""
+    collection = Mock()
+    database = Mock(users=collection)
+    monkeypatch.setattr(routes.db, "get_db", lambda: database)
+    return collection
+
+
+def test_register_creates_account(client, users):
+    """Normalize the email and save a hashed password."""
+    password = "test-password"
+    response = client.post(
+        "/register",
+        data={"email": " Student@Example.com ", "password": password},
+    )
+
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/login"
+    users.insert_one.assert_called_once()
+    account = users.insert_one.call_args.args[0]
+    assert account["_id"] == account["email"] == "student@example.com"
+    assert "password" not in account
+    assert check_password_hash(account["password_hash"], password)
+
+
+def test_register_rejects_short_password(client, users):
+    """Reject invalid registration before writing to MongoDB."""
+    response = client.post(
+        "/register",
+        data={"email": "student@example.com", "password": "short"},
+    )
+
+    assert response.status_code == 400
+    users.insert_one.assert_not_called()
+
+
+def test_register_rejects_duplicate_email(client, users):
+    """Return a conflict when the email already exists."""
+    users.insert_one.side_effect = DuplicateKeyError("Duplicate email")
+
+    response = client.post(
+        "/register",
+        data={"email": "student@example.com", "password": "test-password"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_login_starts_session(client, users):
+    """Start a session after verifying the password."""
+    email = "student@example.com"
+    password = "test-password"
+    users.find_one.return_value = {
+        "_id": email,
+        "password_hash": generate_password_hash(password),
+    }
+
+    response = client.post(
+        "/login", data={"email": " Student@Example.com ", "password": password}
+    )
+
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/dashboard"
+    users.find_one.assert_called_once_with({"email": email})
+    with client.session_transaction() as login_session:
+        assert login_session["user_id"] == email
+
+
+@pytest.mark.parametrize("account_exists", [True, False])
+def test_login_rejects_invalid_credentials(client, users, account_exists):
+    """Reject both a wrong password and an unknown email."""
+    email = "student@example.com"
+    users.find_one.return_value = None
+    if account_exists:
+        users.find_one.return_value = {
+            "_id": email,
+            "password_hash": generate_password_hash("test-password"),
+        }
+
+    response = client.post(
+        "/login", data={"email": email, "password": "wrong-password"}
+    )
+
+    assert response.status_code == 401
+    with client.session_transaction() as login_session:
+        assert "user_id" not in login_session
+
+
+def test_logout_clears_session(client):
+    """Clear the current user's session on logout."""
+    with client.session_transaction() as login_session:
+        login_session["user_id"] = "student@example.com"
+
+    response = client.post("/logout")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+    with client.session_transaction() as login_session:
+        assert "user_id" not in login_session
