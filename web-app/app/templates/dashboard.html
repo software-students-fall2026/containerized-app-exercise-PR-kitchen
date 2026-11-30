@@ -4,19 +4,60 @@
 
 <h1>Dashboard</h1>
 
-<p>Are you waiting in a line outside? Or are you waiting to be seated?</p>
-
 <section>
-    <h2>Line Wait Time Estimator</h2>
-    <p>Upload a photo of a line to estimate how long you will need to wait.</p>
+    <h2>Estimation Tools</h2>
     <a href="/line">Estimate wait time</a>
-</section>
-
-<section>
-    <h2>Restaurant Busy-ness Estimator</h2>
-    <p>Upload a photo of a restaurant to estimate how busy it is.</p>
     <a href="/room">Check busyness</a>
 </section>
+
+<section>
+    <h2>Community Lines</h2>
+    {% for line in lines %}
+
+    <div>
+        <h3>{{ line.restaurant_name }}</h3>
+
+        <p>Estimated wait: {{ line.wait_minutes }} minutes</p>
+
+        <p>Time remaining:
+            <span class="timer" data-minutes="{{ line.wait_minutes }}" data-published="{{ line.published_at }}">
+                {{ line.wait_minutes }}
+            </span>
+            minutes
+        </p>
+
+        <a href="/line">Add Time</a>
+    </div>
+
+    {% else %}
+        <p>No lines have been published yet.</p>
+    {% endfor %}
+
+</section>
+
+<script>
+    function updateTimers() {
+        const timers = document.querySelectorAll(".timer");
+
+        timers.forEach(function(timer) {
+            const waitMinutes = Number(timer.dataset.minutes);
+            const publishedAt = new Date(timer.dataset.published);
+
+            const elapsedMinutes =
+                (Date.now() - publishedAt.getTime()) / 60000;
+
+            const remainingMinutes = Math.max(
+                0,
+                Math.ceil(waitMinutes - elapsedMinutes)
+            );
+
+            timer.textContent = remainingMinutes;
+        });
+    }
+
+    updateTimers();
+    setInterval(updateTimers, 1000);
+</script>
 
 <section>
     <h2>Analysis History</h2>
