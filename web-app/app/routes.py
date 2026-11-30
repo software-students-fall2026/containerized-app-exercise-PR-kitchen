@@ -13,9 +13,12 @@ from flask import (
     session,
     redirect,
     jsonify,
+    url_for,
 )
-from pymongo.errors import PyMongoError
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
+
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, estimates, ml_api
 
@@ -100,8 +103,7 @@ def _submit_analysis(mode, read_inputs, make_result):
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
         analysis_id = _analysis_id(detection["id"])
-    except ml_api.InvalidImageError as exc:
-        return render_template(template, error=str(exc)), 400
+
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
@@ -148,9 +150,45 @@ def index():
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
-    """Register page."""
-    # TODO: Create the user account in MongoDB
-    return render_template("register.html")
+    """Create an account and send the user to the login page."""
+    if request.method == "GET":
+        return render_template("register.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    parts = email.split("@")
+    if (
+        len(parts) != 2
+        or not all(parts)
+        or any(char.isspace() for char in email)
+        or len(email) > 254
+    ):
+        return render_template("register.html", error="Enter a valid email."), 400
+
+    if not 8 <= len(password) <= 128:
+        message = "Use a password between 8 and 128 characters."
+        return render_template("register.html", error=message), 400
+
+    try:
+        db.get_db().users.insert_one(
+            {
+                "_id": email,
+                "email": email,
+                "password_hash": generate_password_hash(password),
+            }
+        )
+    except DuplicateKeyError:
+        message = "An account already exists for that email."
+        return render_template("register.html", error=message), 409
+    except PyMongoError:
+        current_app.logger.exception("Could not register user")
+        return (
+            render_template("register.html", error="Registration is unavailable."),
+            503,
+        )
+
+    return redirect(url_for("main.login"), code=303)
 
 
 @bp.route("/dashboard", methods=["GET", "POST"])
@@ -218,9 +256,29 @@ def stats():
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Log in page (front end only; authentication not wired up yet)."""
-    # TODO (POST): check email/password against MongoDB and start a session.
-    return render_template("login.html")
+    """Verify credentials and start a session."""
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    invalid_credentials = "Invalid email or password."
+
+    if not email or not password:
+        return render_template("login.html", error=invalid_credentials), 400
+
+    try:
+        user = db.get_db().users.find_one({"email": email})
+    except PyMongoError:
+        current_app.logger.exception("Could not look up user during login")
+        return render_template("login.html", error="Login is unavailable."), 503
+
+    if user is None or not check_password_hash(user["password_hash"], password):
+        return render_template("login.html", error=invalid_credentials), 401
+
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    return redirect(url_for("main.dashboard"), code=303)
 
 
 @bp.post("/logout")
