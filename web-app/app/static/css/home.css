@@ -1,0 +1,45 @@
+/* Home page card */
+.home {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 40px;
+    text-align: center;
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.home-title {
+    font-size: 48px;
+    margin: 0 0 10px;
+}
+
+.home-subtitle {
+    font-size: 18px;
+    margin-bottom: 30px;
+}
+
+/* Log in / Register buttons */
+.home-button {
+    display: inline-block;
+    padding: 12px 30px;
+    margin: 0 5px;
+    background-color: var(--navy);
+    color: var(--white);
+    border: 2px solid var(--navy);
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+/* Register button: white with navy outline */
+.home-button-outline {
+    background-color: var(--white);
+    color: var(--navy);
+}
+
+/* Features list */
+.home-features {
+    list-style: none;
+    padding: 0;
+    line-height: 2;
+}
