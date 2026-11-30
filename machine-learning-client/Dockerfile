@@ -14,8 +14,7 @@ RUN apt-get update \
 RUN pip install pipenv
 COPY Pipfile Pipfile.lock ./
 
-# cpu (default): small CPU-only torch. cuda: NVIDIA GPU build, see docker-compose.gpu.yml
-# The "-i" line pipenv writes would override the extra index, so it is dropped.
+# pipenv's -i line would override --extra-index-url
 ARG TORCH_VARIANT=cpu
 RUN case "$TORCH_VARIANT" in \
         cpu) EXTRA_INDEX="--extra-index-url https://download.pytorch.org/whl/cpu" ;; \

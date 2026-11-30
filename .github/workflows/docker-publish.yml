@@ -1,7 +1,5 @@
 name: docker-publish
 
-# Builds an image natively on amd64 and arm64 (Apple Silicon) runners and
-# pushes both under one multi-platform tag to Docker Hub.
 on:
   workflow_call:
     inputs:
