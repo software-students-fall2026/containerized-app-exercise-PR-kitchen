@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from math import isfinite
 
-from flask import Blueprint, current_app, render_template, request
+from flask import Blueprint, current_app, render_template, request, jsonify
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
