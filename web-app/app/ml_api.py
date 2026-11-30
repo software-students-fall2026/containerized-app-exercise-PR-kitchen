@@ -5,6 +5,10 @@ import requests
 TIMEOUT_SECONDS = 60
 
 
+class InvalidImageError(requests.exceptions.RequestException):
+    """The ML service rejected the upload as an invalid image."""
+
+
 def request_detection(ml_client_url: str, image_file, mode: str) -> dict:
     """POST an image to the ML client's /detect endpoint and return its JSON.
 
@@ -18,5 +22,14 @@ def request_detection(ml_client_url: str, image_file, mode: str) -> dict:
         data={"mode": mode},
         timeout=TIMEOUT_SECONDS,
     )
+    if response.status_code == 400:
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+
+        if isinstance(payload, dict) and payload.get("error") == "not a valid image":
+            raise InvalidImageError("Upload a valid image.")
+
     response.raise_for_status()
     return response.json()

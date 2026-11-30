@@ -5,8 +5,9 @@ from unittest.mock import Mock
 
 import pytest
 from bson import ObjectId
-from pymongo.errors import PyMongoError
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import create_app, routes
 
@@ -205,3 +206,151 @@ def test_line_result_page(client, services):
     assert b"data:" in response.data
     detect.assert_called_once()
     update.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        (
+            [
+                {"_id": "line", "count": 2, "avg_wait_minutes": 6.5},
+                {"_id": "room", "count": 3, "avg_people_count": 4.0},
+            ],
+            {
+                "line": {"count": 2, "avg_wait_minutes": 6.5},
+                "room": {"count": 3, "avg_people_count": 4.0},
+            },
+        ),
+        (
+            [],
+            {
+                "line": {"count": 0, "avg_wait_minutes": None},
+                "room": {"count": 0, "avg_people_count": None},
+            },
+        ),
+    ],
+)
+def test_stats(client, monkeypatch, rows, expected):
+    """Return statistics for populated and empty history."""
+    database = Mock()
+    database.analyses.aggregate.return_value = rows
+    monkeypatch.setattr(routes.db, "get_db", lambda: database)
+
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.get_json() == expected
+    database.analyses.aggregate.assert_called_once()
+
+
+def test_stats_database_failure(client, monkeypatch):
+    """Return 503 if MongoDB cannot load statistics."""
+    get_db = Mock(side_effect=PyMongoError("Database unavailable"))
+    monkeypatch.setattr(routes.db, "get_db", get_db)
+
+    response = client.get("/api/stats")
+
+    assert response.status_code == 503
+    assert response.get_json() == {"error": "Could not load analysis statistics."}
+
+
+@pytest.fixture(name="users")
+def mock_users(monkeypatch):
+    """Replace the MongoDB users collection."""
+    collection = Mock()
+    database = Mock(users=collection)
+    monkeypatch.setattr(routes.db, "get_db", lambda: database)
+    return collection
+
+
+def test_register_creates_account(client, users):
+    """Normalize the email and save a hashed password."""
+    password = "test-password"
+    response = client.post(
+        "/register",
+        data={"email": " Student@Example.com ", "password": password},
+    )
+
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/login"
+    users.insert_one.assert_called_once()
+    account = users.insert_one.call_args.args[0]
+    assert account["_id"] == account["email"] == "student@example.com"
+    assert "password" not in account
+    assert check_password_hash(account["password_hash"], password)
+
+
+def test_register_rejects_short_password(client, users):
+    """Reject invalid registration before writing to MongoDB."""
+    response = client.post(
+        "/register",
+        data={"email": "student@example.com", "password": "short"},
+    )
+
+    assert response.status_code == 400
+    users.insert_one.assert_not_called()
+
+
+def test_register_rejects_duplicate_email(client, users):
+    """Return a conflict when the email already exists."""
+    users.insert_one.side_effect = DuplicateKeyError("Duplicate email")
+
+    response = client.post(
+        "/register",
+        data={"email": "student@example.com", "password": "test-password"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_login_starts_session(client, users):
+    """Start a session after verifying the password."""
+    email = "student@example.com"
+    password = "test-password"
+    users.find_one.return_value = {
+        "_id": email,
+        "password_hash": generate_password_hash(password),
+    }
+
+    response = client.post(
+        "/login", data={"email": " Student@Example.com ", "password": password}
+    )
+
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/dashboard"
+    users.find_one.assert_called_once_with({"email": email})
+    with client.session_transaction() as login_session:
+        assert login_session["user_id"] == email
+
+
+@pytest.mark.parametrize("account_exists", [True, False])
+def test_login_rejects_invalid_credentials(client, users, account_exists):
+    """Reject both a wrong password and an unknown email."""
+    email = "student@example.com"
+    users.find_one.return_value = None
+    if account_exists:
+        users.find_one.return_value = {
+            "_id": email,
+            "password_hash": generate_password_hash("test-password"),
+        }
+
+    response = client.post(
+        "/login", data={"email": email, "password": "wrong-password"}
+    )
+
+    assert response.status_code == 401
+    with client.session_transaction() as login_session:
+        assert "user_id" not in login_session
+
+
+def test_logout_clears_session(client):
+    """Clear the current user's session on logout."""
+    with client.session_transaction() as login_session:
+        login_session["user_id"] = "student@example.com"
+
+    response = client.post("/logout")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+    with client.session_transaction() as login_session:
+        assert "user_id" not in login_session

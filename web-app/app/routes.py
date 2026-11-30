@@ -5,9 +5,20 @@ from math import isfinite
 from base64 import b64encode
 
 from bson import ObjectId
-from flask import Blueprint, current_app, render_template, request, session, redirect
-from pymongo.errors import PyMongoError
+from flask import (
+    Blueprint,
+    current_app,
+    render_template,
+    request,
+    session,
+    redirect,
+    jsonify,
+    url_for,
+)
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
+
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, estimates, ml_api
 
@@ -92,6 +103,7 @@ def _submit_analysis(mode, read_inputs, make_result):
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
         analysis_id = _analysis_id(detection["id"])
+
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
@@ -138,27 +150,70 @@ def index():
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
-    """Register page."""
-    # TODO: Create the user account in MongoDB
-    return render_template("register.html")
+    """Create an account and send the user to the login page."""
+    if request.method == "GET":
+        return render_template("register.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    parts = email.split("@")
+    if (
+        len(parts) != 2
+        or not all(parts)
+        or any(char.isspace() for char in email)
+        or len(email) > 254
+    ):
+        return render_template("register.html", error="Enter a valid email."), 400
+
+    if not 8 <= len(password) <= 128:
+        message = "Use a password between 8 and 128 characters."
+        return render_template("register.html", error=message), 400
+
+    try:
+        db.get_db().users.insert_one(
+            {
+                "_id": email,
+                "email": email,
+                "password_hash": generate_password_hash(password),
+            }
+        )
+    except DuplicateKeyError:
+        message = "An account already exists for that email."
+        return render_template("register.html", error=message), 409
+    except PyMongoError:
+        current_app.logger.exception("Could not register user")
+        return (
+            render_template("register.html", error="Registration is unavailable."),
+            503,
+        )
+
+    return redirect(url_for("main.login"), code=303)
 
 
-@bp.route("/dashboard", methods=["GET", "POST"])
+@bp.get("/dashboard")
 def dashboard():
-    """Dashboard page."""
-    # TODO: Retrieve published lines from MongoDB.
-    lines = [
-        {
-            "restaurant_name": "Restaurant 1",
-            "wait_minutes": 15,
-            "published_at": published_at.isoformat(),
-        },
-        {
-            "restaurant_name": "Restaurant 2",
-            "wait_minutes": 25,
-            "published_at": published_at.isoformat(),
-        },
-    ]
+    """Show published restaurant wait times."""
+    try:
+        lines = list(
+            db.get_db()
+            .analyses.find(
+                {
+                    "mode": "line",
+                    "restaurant_name": {"$type": "string"},
+                    "published_at": {"$type": "date"},
+                },
+                {"_id": 0, "restaurant_name": 1, "wait_minutes": 1, "published_at": 1},
+            )
+            .sort("published_at", -1)
+            .limit(20)
+        )
+    except PyMongoError:
+        current_app.logger.exception("Could not load the dashboard")
+        return "Could not load the dashboard.", 503
+
+    for line_record in lines:
+        line_record["published_at"] = line_record["published_at"].isoformat()
 
     return render_template("dashboard.html", lines=lines)
 
@@ -190,6 +245,16 @@ def history():
     return render_template("history.html", analyses=analyses)
 
 
+@bp.get("/api/stats")
+def stats():
+    """Return statistics for saved analyses as JSON."""
+    try:
+        return jsonify(db.get_analysis_stats())
+    except PyMongoError:
+        current_app.logger.exception("Could not load analysis statistics")
+        return jsonify(error="Could not load analysis statistics."), 503
+
+
 # TODO: add a POST route (e.g. /analyses/<id>/publish) that saves
 # restaurant_name and published_at on the analysis, then redirects to the
 # dashboard. The Post button on line_result.html / room_result.html is UI-only
@@ -198,9 +263,29 @@ def history():
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Log in page (front end only; authentication not wired up yet)."""
-    # TODO (POST): check email/password against MongoDB and start a session.
-    return render_template("login.html")
+    """Verify credentials and start a session."""
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    invalid_credentials = "Invalid email or password."
+
+    if not email or not password:
+        return render_template("login.html", error=invalid_credentials), 400
+
+    try:
+        user = db.get_db().users.find_one({"email": email})
+    except PyMongoError:
+        current_app.logger.exception("Could not look up user during login")
+        return render_template("login.html", error="Login is unavailable."), 503
+
+    if user is None or not check_password_hash(user["password_hash"], password):
+        return render_template("login.html", error=invalid_credentials), 401
+
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    return redirect(url_for("main.dashboard"), code=303)
 
 
 @bp.post("/logout")
