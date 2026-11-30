@@ -32,6 +32,14 @@ cp env.example .env
 
 In Windows PowerShell, use `Copy-Item env.example .env`.
 
+Generate a Flask session key:
+
+```bash
+python3 -c 'import secrets; print(secrets.token_hex(32))'
+```
+
+Replace the placeholder on the `SECRET_KEY=` line in your local `.env` with the generated value. Keep only the placeholder in the committed `env.example`.
+
 ### Run with Docker
 
 From the repository root, run:
