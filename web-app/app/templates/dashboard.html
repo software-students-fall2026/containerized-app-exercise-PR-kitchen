@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Dashboard | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dashboard.css" />
+{% endblock %}
+
 {% block content %}
 
 <h1>Dashboard</h1>
 
 <section>
     <h2>Estimation Tools</h2>
-    <a href="/line">Estimate wait time</a>
-    <a href="/room">Check busyness</a>
+    <a class="dashboard-button" href="/line">Estimate wait time</a>
+    <a class="dashboard-button" href="/room">Check busyness</a>
 </section>
-
+<hr />
 <section>
     <h2>Community Lines</h2>
     {% for line in lines %}
