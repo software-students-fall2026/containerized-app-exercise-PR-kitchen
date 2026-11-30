@@ -102,7 +102,7 @@ def _submit_analysis(mode, read_inputs, make_result):
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
         analysis_id = _analysis_id(detection["id"])
-    
+
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
@@ -184,7 +184,10 @@ def register():
         return render_template("register.html", error=message), 409
     except PyMongoError:
         current_app.logger.exception("Could not register user")
-        return render_template("register.html", error="Registration is unavailable."), 503
+        return (
+            render_template("register.html", error="Registration is unavailable."),
+            503,
+        )
 
     return redirect(url_for("main.login"), code=303)
 

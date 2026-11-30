@@ -254,6 +254,7 @@ def test_stats_database_failure(client, monkeypatch):
     assert response.status_code == 503
     assert response.get_json() == {"error": "Could not load analysis statistics."}
 
+
 @pytest.fixture(name="users")
 def mock_users(monkeypatch):
     """Replace the MongoDB users collection."""
