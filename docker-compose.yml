@@ -29,7 +29,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017
       ML_CLIENT_URL: http://ml-client:5001
     ports:
-      - "5000:5000"
+      - "5050:5000"
     depends_on:
       - mongodb
       - ml-client
