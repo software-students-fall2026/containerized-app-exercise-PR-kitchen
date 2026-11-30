@@ -129,3 +129,12 @@ def history():
         current_app.logger.exception("Could not load analysis history")
         return "Could not load analysis history.", 503
     return render_template("history.html", analyses=analyses)
+
+@bp.get("/api/stats")
+def stats():
+    """Return statistics for saved analyses as JSON."""
+    try:
+        return jsonify(db.get_analysis_stats())
+    except PyMongoError:
+        current_app.logger.exception("Could not load analysis statistics")
+        return jsonify(error="Could not load analysis statistics."), 503
