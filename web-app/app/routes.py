@@ -219,9 +219,29 @@ def stats():
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Log in page (front end only; authentication not wired up yet)."""
-    # TODO (POST): check email/password against MongoDB and start a session.
-    return render_template("login.html")
+    """Verify credentials and start a session."""
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    invalid_credentials = "Invalid email or password."
+
+    if not email or not password:
+        return render_template("login.html", error=invalid_credentials), 400
+
+    try:
+        user = db.get_db().users.find_one({"email": email})
+    except PyMongoError:
+        current_app.logger.exception("Could not look up user during login")
+        return render_template("login.html", error="Login is unavailable."), 503
+
+    if user is None or not check_password_hash(user["password_hash"], password):
+        return render_template("login.html", error=invalid_credentials), 401
+
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    return redirect(url_for("main.dashboard"), code=303)
 
 
 @bp.post("/logout")
