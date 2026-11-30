@@ -1,0 +1,38 @@
+/* Login card */
+.auth-card {
+    max-width: 400px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+/* Each label with input */
+.auth-field {
+    display: block;
+    margin-bottom: 20px;
+}
+
+.auth-label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+/* Full-width inputs (box-sizing stops them sticking out of the card) */
+.auth-input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Sign-in button */
+.auth-button {
+    width: 100%;
+}
+
+/* "Don't have an account?" line */
+.auth-switch {
+    text-align: center;
+    margin-top: 20px;
+}
