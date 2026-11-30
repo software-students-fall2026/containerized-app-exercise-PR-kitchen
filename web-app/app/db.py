@@ -17,9 +17,14 @@ def get_db():
     return _client(current_app.config["MONGO_URI"])[current_app.config["MONGO_DBNAME"]]
 
 
-def get_recent_analyses(limit: int = 20) -> list[dict]:
-    """Return the most recent analyses saved by the ML client."""
-    cursor = get_db().analyses.find().sort("created_at", DESCENDING).limit(limit)
+def get_recent_analyses(limit: int = 20, *, user_id: str | None = None) -> list[dict]:
+    """Return recent analyses, optionally filtered by owner."""
+    collection = get_db().analyses
+    cursor = (
+        collection.find() if user_id is None else collection.find({"user_id": user_id})
+    )
+    cursor = cursor.sort("created_at", DESCENDING).limit(limit)
+
     analyses = []
     for document in cursor:
         document["_id"] = str(document["_id"])
