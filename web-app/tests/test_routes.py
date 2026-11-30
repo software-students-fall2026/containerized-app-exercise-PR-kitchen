@@ -7,10 +7,9 @@ import pytest
 from bson import ObjectId
 from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import create_app, routes
-
-from werkzeug.security import check_password_hash, generate_password_hash
 
 ANALYSIS_ID = "64b7f0c2a1b2c3d4e5f60718"
 
