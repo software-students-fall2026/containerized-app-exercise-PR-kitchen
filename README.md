@@ -1,13 +1,16 @@
 # PR Kitchen
+
+[![web-app](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
+[![ml-client](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
+
+A web app that takes user uploaded photos of lines and estimates wait times. 
+
 Team Members:
 - [Jade Leong](https://github.com/jade-leong)
 - [Risha Chada](https://github.com/rishachada)
 - [Sanjana Chauhan](https://github.com/schauhans)
 - [Seth DeRusha](https://github.com/sethderusha)
 - [Yufei Huang](https://github.com/yufeiihuang)
-
-[![web-app](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
-[![ml-client](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
 
 ## Setup
 
