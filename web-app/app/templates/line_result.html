@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Your wait | PR Kitchen{% endblock %}
+{% block content %}
+<section class="result">
+  <h1>Your estimated wait</h1>
+
+  <div class="result-grid">
+    <img class="result-photo" src="{{ image_url }}" alt="Submitted Photo" />
+
+    <div class="result-card">
+      <p class="result-stat">
+        <span class="result-label">Number of people</span>
+        <span class="result-value">{{ people_count }}</span>
+      </p>
+      <p class="result-stat">
+        <span class="result-label">Estimated wait</span>
+        <span class="result-value">{{ wait_minutes | round(1) }} min</span>
+      </p>
+      <p class="result-note">
+        Based on {{ avg_service_minutes }} min per person.
+      </p>
+    </div>
+  </div>
+  <a class="result-again" href="{{ url_for('main.line') }}">Try another photo</a>
+</section>
+{% endblock %}

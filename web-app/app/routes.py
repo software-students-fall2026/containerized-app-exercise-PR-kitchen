@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from math import isfinite
+from base64 import b64encode
 
 from flask import Blueprint, current_app, render_template, request
 from pymongo.errors import PyMongoError
@@ -48,6 +49,14 @@ def _room_inputs():
     return {"capacity": capacity}
 
 
+def _image_data_url(image):
+    """Return the uploaded image as a data URL so the result page can show it."""
+    data = image.read()
+    image.seek(0)
+    mimetype = image.mimetype or "image/jpeg"
+    return f"data:{mimetype};base64,{b64encode(data).decode('ascii')}"
+
+
 def _submit_analysis(mode, read_inputs, make_result):
     """Validate a submission, request a count, and save the result."""
     template = f"{mode}.html"
@@ -60,6 +69,7 @@ def _submit_analysis(mode, read_inputs, make_result):
     except ValueError as exc:
         return render_template(template, error=str(exc)), 400
 
+    image_url = _image_data_url(image)
     try:
         detection = ml_api.request_detection(
             current_app.config["ML_CLIENT_URL"], image, mode
@@ -85,7 +95,13 @@ def _submit_analysis(mode, read_inputs, make_result):
         current_app.logger.exception("Could not save %s analysis", mode)
         return render_template(template, error="Could not save the analysis."), 503
 
-    return render_template(template, people_count=people_count, **result)
+    return render_template(
+        f"{mode}_result.html",
+        people_count=people_count,
+        image_url=image_url,
+        **inputs,
+        **result,
+    )
 
 
 def _line_result(people_count, avg_service_minutes):
