@@ -33,6 +33,7 @@ def fixture_database(monkeypatch):
     """Fake MongoDB and return the fake database."""
     database = Mock()
     database.analyses.update_one.return_value = Mock(matched_count=1)
+    database.analyses.aggregate.return_value = []
     monkeypatch.setattr(routes.db, "get_db", Mock(return_value=database))
     return database
 

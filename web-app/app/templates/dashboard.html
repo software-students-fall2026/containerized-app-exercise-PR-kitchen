@@ -15,6 +15,20 @@
 </section>
 <hr />
 <section>
+    <h2>By the Numbers</h2>
+    <div class="stats">
+        <p class="stat"><span class="stat-value">{{ stats.line.count }}</span> line{{ 's' if stats.line.count != 1 }} measured</p>
+        {% if stats.line.avg_wait_minutes is not none %}
+        <p class="stat"><span class="stat-value">{{ stats.line.avg_wait_minutes | round(1) }} min</span> average wait</p>
+        {% endif %}
+        <p class="stat"><span class="stat-value">{{ stats.room.count }}</span> room{{ 's' if stats.room.count != 1 }} checked</p>
+        {% if stats.room.avg_people_count is not none %}
+        <p class="stat"><span class="stat-value">{{ stats.room.avg_people_count | round(1) }}</span> people per room on average</p>
+        {% endif %}
+    </div>
+</section>
+<hr />
+<section>
     <h2>Community Posts</h2>
     {% for post in posts %}
 
