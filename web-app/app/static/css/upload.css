@@ -1,0 +1,43 @@
+/* Upload card */
+.upload {
+    max-width: 500px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+/* Each label + input */
+.upload-field {
+    display: block;
+    margin-bottom: 20px;
+}
+
+.upload-label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+/* Photo picker */
+.upload-file {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 30px;
+    background-color: var(--light-blue);
+    border: 2px dashed var(--navy);
+}
+
+/* Error message */
+.upload-error {
+    color: darkred;
+    background-color: #FDECEC;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+/* Button while the photo is being analyzed */
+.upload-button:disabled {
+    opacity: 0.6;
+}

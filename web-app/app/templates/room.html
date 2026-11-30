@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Room busyness | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/upload.css') }}" />
+{% endblock %}
 {% block content %}
+<section class="upload">
 <h1>How busy is it?</h1>
 <form method="post" enctype="multipart/form-data">
-  <label>Photo of the room
-    <input type="file" name="image" accept="image/*" capture="environment" required />
+  <label class="upload-field"><span class="upload-label">Photo of the room</span>
+    <input class="upload-file" type="file" name="image" accept="image/*" capture="environment" required />
   </label>
-  <label>Approximate capacity / seats (optional)
+  <label class="upload-field"><span class="upload-label">Approximate capacity / seats (optional)</span>
     <input type="number" name="capacity" min="1" step="1" />
   </label>
-  <label>Restaurant name
+  <label class="upload-field"><span class="upload-label">Restaurant name</span>
     <input type="text" name="restaurant_name" required />
   </label>
-  <button type="submit">Check busyness</button>
-  
+  <button class="upload-button" type="submit">Check busyness</button>
 </form>
 {% if error %}
-  <p role="alert">{{ error }}</p>
+  <p class="upload-error" role="alert">{{ error }}</p>
 {% endif %}
-
-{% if people_count is defined %}
-  <p>People detected: {{ people_count }}</p>
-  <p>Busyness: {{ busyness }}</p>
-{% endif %}{% endblock %}
+</section>
+{% endblock %}
