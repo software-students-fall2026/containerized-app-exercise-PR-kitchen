@@ -1,0 +1,29 @@
+/* Dashboard buttons */
+.dashboard-button {
+    display: inline-block;
+    background-color: var(--navy);
+    color: var(--white);
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    margin-right: 10px;
+}
+
+/* Community posts */
+.line-post {
+    border-bottom: 1px solid var(--border);
+    padding: 15px 0;
+}
+
+/* Countdown timer */
+.timer {
+    font-weight: bold;
+    color: var(--navy);
+}
+
+/* Divider */
+hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 25px 0;
+}
