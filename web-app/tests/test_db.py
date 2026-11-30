@@ -36,6 +36,12 @@ def test_get_db_uses_configured_name(app):
         assert db.get_db().name == app.config["MONGO_DBNAME"]
 
 
+def test_get_db_reuses_one_client(app):
+    """Repeated calls share one MongoClient instead of reconnecting."""
+    with app.app_context():
+        assert db.get_db().client is db.get_db().client
+
+
 def test_recent_analyses_newest_first(fake_db):
     """Results come back newest first."""
     add_analyses(fake_db, 3)

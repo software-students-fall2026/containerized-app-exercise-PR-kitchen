@@ -1,13 +1,20 @@
 """MongoDB access for the web app."""
 
+import functools
+
 from flask import current_app
 from pymongo import DESCENDING, MongoClient
 
 
+@functools.cache
+def _client(uri: str) -> MongoClient:
+    """Return one shared client per URI; pymongo pools its connections."""
+    return MongoClient(uri)
+
+
 def get_db():
     """Return a handle to the application database."""
-    client = MongoClient(current_app.config["MONGO_URI"])
-    return client[current_app.config["MONGO_DBNAME"]]
+    return _client(current_app.config["MONGO_URI"])[current_app.config["MONGO_DBNAME"]]
 
 
 def get_recent_analyses(limit: int = 20) -> list[dict]:
