@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Room busyness | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}" />
+{% endblock %}
 {% block content %}
 <section class="result">
   <h1>How busy is the room?</h1>
