@@ -354,3 +354,71 @@ def test_logout_clears_session(client):
     assert response.headers["Location"] == "/"
     with client.session_transaction() as login_session:
         assert "user_id" not in login_session
+
+
+@pytest.mark.parametrize(("matched_count", "expected_status"), [(1, 303), (0, 404)])
+def test_publish_filters_by_owner(client, monkeypatch, matched_count, expected_status):
+    """Publish only when MongoDB finds an analysis owned by the signed-in user."""
+    analysis_id = ObjectId()
+    user_id = "student@example.com"
+    database = Mock()
+    update = database.analyses.update_one
+    update.return_value.matched_count = matched_count
+    monkeypatch.setattr(routes.db, "get_db", lambda: database)
+
+    with client.session_transaction() as login_session:
+        login_session["user_id"] = user_id
+        login_session["shareable_analysis_id"] = str(analysis_id)
+
+    response = client.post(
+        f"/analyses/{analysis_id}/publish",
+        data={"restaurant_name": "Example Kitchen"},
+    )
+
+    assert response.status_code == expected_status
+    update.assert_called_once()
+    query, changes = update.call_args.args
+    assert query == {
+        "_id": analysis_id,
+        "user_id": user_id,
+        "mode": {"$in": ["line", "room"]},
+    }
+    assert changes["$set"]["restaurant_name"] == "Example Kitchen"
+    if matched_count:
+        assert response.headers["Location"] == "/dashboard"
+        with client.session_transaction() as login_session:
+            assert "shareable_analysis_id" not in login_session
+
+
+def test_publish_requires_login(client, monkeypatch):
+    """Redirect signed-out visitors before accessing MongoDB."""
+    get_db = Mock()
+    monkeypatch.setattr(routes.db, "get_db", get_db)
+
+    response = client.post(
+        f"/analyses/{ObjectId()}/publish",
+        data={"restaurant_name": "Example Kitchen"},
+    )
+
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/login"
+    get_db.assert_not_called()
+
+
+def test_profile_uses_signed_in_user(client, monkeypatch):
+    """Use the session owner when fetching personal history."""
+    user_id = "student@example.com"
+    records = [{"mode": "line", "people_count": 4}]
+    recent = Mock(return_value=records)
+    render = Mock(return_value="Personal history")
+    monkeypatch.setattr(routes.db, "get_recent_analyses", recent)
+    monkeypatch.setattr(routes, "render_template", render)
+
+    with client.session_transaction() as login_session:
+        login_session["user_id"] = user_id
+
+    response = client.get("/profile?user_id=someone-else@example.com")
+
+    assert response.status_code == 200
+    recent.assert_called_once_with(user_id=user_id)
+    render.assert_called_once_with("history.html", analyses=records)
