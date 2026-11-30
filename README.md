@@ -81,5 +81,9 @@ Docker Compose starts MongoDB using the official MongoDB image. For local develo
 - `MONGO_URI` sets the MongoDB address. Use `mongodb://localhost:27017` when running the Python services locally. Docker Compose uses `mongodb://mongodb:27017` inside the containers.
 - `MONGO_DBNAME` sets the database name. The default is `prkitchen`.
 - `ML_CLIENT_URL` tells Flask where to reach the ML service. The local default is `http://localhost:5001`.
+- `SECRET_KEY` signs Flask login sessions. Generate a fresh value and set it in your local `.env`.
+- `YOLO_MODEL` selects the people-detection model. The example uses `yolov8n.pt`.
+- `YOLO_CONFIDENCE` sets the minimum confidence for a detection. The example uses `0.25`.
+- `DOCKERHUB_USERNAME` identifies the Docker Hub account used for image names. Use your team’s configured account.
 
 No starter data is needed. The database starts empty and gains records as photos are analyzed.
