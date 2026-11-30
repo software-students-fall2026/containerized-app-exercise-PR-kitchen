@@ -26,12 +26,17 @@
   </div>
     <section class="post-result">
     <h2>Share this wait with others?</h2>
-    <form method="post" action="#">
-      <label>Location
-        <input type="text" name="restaurant_name" maxlength="80" />
-      </label>
-      <button type="button">Post</button>
-    </form>
+    {% if analysis_id %}
+  <form method="post"
+        action="{{ url_for('main.publish_analysis', analysis_id=analysis_id) }}">
+    <label>Location
+      <input type="text" name="restaurant_name" maxlength="80" required />
+    </label>
+    <button type="submit">Post</button>
+  </form>
+  {% else %}
+    <p>This result is unavailable for sharing.</p>
+  {% endif %}
     <a href="{{ url_for('main.history') }}">Don't post</a>
   </section>
   <a class="result-again" href="{{ url_for('main.line') }}">Try another photo</a>
