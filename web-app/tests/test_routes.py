@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 from bson import ObjectId
-from pymongo.errors import PyMongoError
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
 
 from app import create_app, routes
