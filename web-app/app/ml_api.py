@@ -20,5 +20,13 @@ def request_detection(ml_client_url: str, image_file, mode: str) -> dict:
         data={"mode": mode},
         timeout=TIMEOUT_SECONDS,
     )
+    if response.status_code == 400:
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+
+    if isinstance(payload, dict) and payload.get("error") == "not a valid image":
+        raise InvalidImageError("Upload a valid image.")
     response.raise_for_status()
     return response.json()
