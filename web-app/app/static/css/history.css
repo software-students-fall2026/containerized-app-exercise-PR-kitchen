@@ -1,0 +1,23 @@
+/* History entries */
+.history-post {
+    border-bottom: 1px solid var(--border);
+    padding: 15px 0;
+}
+
+/* Back button */
+.history-button {
+    display: inline-block;
+    background-color: var(--navy);
+    color: var(--white);
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    margin-top: 20px;
+}
+
+/* Divider */
+hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 25px 0;
+}

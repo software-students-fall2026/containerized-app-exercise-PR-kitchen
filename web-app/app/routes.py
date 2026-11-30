@@ -5,7 +5,7 @@ from math import isfinite
 from base64 import b64encode
 
 from bson import ObjectId
-from flask import Blueprint, current_app, render_template, request
+from flask import Blueprint, current_app, render_template, request, session, redirect
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
@@ -201,3 +201,10 @@ def login():
     """Log in page (front end only; authentication not wired up yet)."""
     # TODO (POST): check email/password against MongoDB and start a session.
     return render_template("login.html")
+
+
+@bp.post("/logout")
+def logout():
+    """Log out the current user."""
+    session.clear()
+    return redirect("/")
