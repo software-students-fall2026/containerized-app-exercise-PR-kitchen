@@ -234,6 +234,7 @@ def dashboard():
             .sort("published_at", -1)
             .limit(20)
         )
+        analysis_stats = db.get_analysis_stats()
     except PyMongoError:
         current_app.logger.exception("Could not load the dashboard")
         return "Could not load the dashboard.", 503
@@ -241,7 +242,7 @@ def dashboard():
     for post in posts:
         post["published_at"] = post["published_at"].isoformat()
 
-    return render_template("dashboard.html", posts=posts)
+    return render_template("dashboard.html", posts=posts, stats=analysis_stats)
 
 
 @bp.route("/line", methods=["GET", "POST"])
