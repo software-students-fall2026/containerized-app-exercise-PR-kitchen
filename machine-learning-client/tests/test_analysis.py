@@ -44,7 +44,6 @@ def test_analyze_image_returns_result(fake_db):
         "model": detector.MODEL_PATH,
         "confidence_threshold": detector.CONFIDENCE_THRESHOLD,
         "detections": DETECTIONS,
-        "inputs": {},
     }
     assert fake_db.analyses.find_one({"_id": ObjectId(result["id"])})
 
@@ -56,15 +55,6 @@ def test_analyze_image_saves_result(fake_db):
     assert saved["mode"] == "line"
     assert saved["people_count"] == 2
     assert saved["metadata"] == result["metadata"]
-
-
-def test_analyze_image_saves_extra_inputs(fake_db):
-    """User inputs from the web app are stored with the result."""
-    result = analysis.analyze_image(
-        make_image_bytes(), "line", {"avg_service_minutes": 2.5}
-    )
-    saved = fake_db.analyses.find_one({"_id": ObjectId(result["id"])})
-    assert saved["metadata"]["inputs"] == {"avg_service_minutes": 2.5}
 
 
 def test_analyze_image_rejects_bad_mode_before_detecting(fake_db, detections):

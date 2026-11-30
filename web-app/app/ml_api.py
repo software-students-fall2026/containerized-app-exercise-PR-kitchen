@@ -1,7 +1,22 @@
 """Client for the machine-learning-client HTTP service."""
 
+import requests
+
+TIMEOUT_SECONDS = 60
+
 
 def request_detection(ml_client_url: str, image_file, mode: str) -> dict:
-    """POST an image to the ML client's /detect endpoint and return its JSON."""
-    # TODO: use requests.post(f"{ml_client_url}/detect", files=..., data=...).
-    raise NotImplementedError
+    """POST an image to the ML client's /detect endpoint and return its JSON.
+
+    ``image_file`` is the uploaded ``FileStorage`` from the form. Raises a
+    ``requests`` ``RequestException`` if the ML client is unreachable, returns
+    an error status, or does not send back JSON.
+    """
+    response = requests.post(
+        f"{ml_client_url.rstrip('/')}/detect",
+        files={"image": (image_file.filename, image_file.stream, image_file.mimetype)},
+        data={"mode": mode},
+        timeout=TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    return response.json()

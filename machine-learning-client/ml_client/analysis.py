@@ -4,12 +4,11 @@ from . import db, detector
 from .images import load_image
 
 
-def analyze_image(data: bytes, mode: str, extra: dict | None = None) -> dict:
+def analyze_image(data: bytes, mode: str) -> dict:
     """Count the people in an image, save the result, and return it.
 
-    ``mode`` is ``"line"`` or ``"room"``. ``extra`` holds user inputs from the
-    web app (e.g. average service time or capacity) and is saved alongside the
-    result. Raises ``ValueError`` for an invalid mode or image.
+    ``mode`` is ``"line"`` or ``"room"``. Raises ``ValueError`` for an invalid
+    mode or image.
     """
     db.validate_mode(mode)
     image = load_image(data)
@@ -19,7 +18,6 @@ def analyze_image(data: bytes, mode: str, extra: dict | None = None) -> dict:
         "model": detector.MODEL_PATH,
         "confidence_threshold": detector.CONFIDENCE_THRESHOLD,
         "detections": detections,
-        "inputs": extra or {},
     }
     result_id = db.save_result(mode, len(detections), metadata)
     return {
