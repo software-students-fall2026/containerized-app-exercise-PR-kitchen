@@ -157,20 +157,14 @@ def register():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
 
-    local, separator, domain = email.partition("@")
+    parts = email.split("@")
     if (
-        not separator
-        or not local
-        or not domain
-        or "@" in domain
+        len(parts) != 2
+        or not all(parts)
         or any(char.isspace() for char in email)
         or len(email) > 254
     ):
         return render_template("register.html", error="Enter a valid email."), 400
-
-    if not 8 <= len(password) <= 128:
-        message = "Use a password between 8 and 128 characters."
-        return render_template("register.html", error=message), 400
 
     try:
         db.get_db().users.insert_one(
