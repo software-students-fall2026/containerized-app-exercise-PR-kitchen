@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Line wait | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/upload.css') }}" />
+{% endblock %}
 {% block content %}
+<section class="upload">
 <h1>How long is the line?</h1>
 <form method="post" enctype="multipart/form-data">
-  <label>Photo of the line
-    <input type="file" name="image" accept="image/*" capture="environment" required />
+  <label class="upload-field"><span class="upload-label">Photo of the line</span>
+    <input class="upload-file" type="file" name="image" accept="image/*" capture="environment" required />
   </label>
-  <label>Average service time per person (minutes)
+  <label class="upload-field"><span class="upload-label">Average service time per person (minutes)</span>
     <input type="number" name="avg_service_minutes" min="0" step="0.1" required />
   </label>
-  <button type="submit">Estimate wait</button>
-  <label>Restaurant name
+  <label class="upload-field"><span class="upload-label">Restaurant name</span>
     <input type="text" name="restaurant_name" required />
 </label>
+<button class="upload-button" type="submit">Estimate wait</button>
 </form>
 {% if error %}
-  <p role="alert">{{ error }}</p>
+  <p class="upload-error" role="alert">{{ error }}</p>
 {% endif %}
+</section>
 {% endblock %}

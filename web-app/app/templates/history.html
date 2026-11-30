@@ -19,7 +19,11 @@
 <div class="history-post">
     <h2>{{ analysis.restaurant_name }}</h2>
 
-    <p>Date: {{ analysis.created_at }}</p>
+    <p>Date:
+        <time class="local-time" datetime="{{ analysis.created_at.isoformat() }}Z">
+            {{ analysis.created_at.strftime("%b %d, %Y %I:%M %p") }} UTC
+        </time>
+    </p>
 
     {% if analysis.mode == "line" %}
         <p>Estimated wait: {{ analysis.wait_minutes }} minutes</p>
@@ -40,5 +44,12 @@
 {% endfor %}
 <a class="history-button" href="/dashboard">Back to dashboard</a>
 
+<script>
+  // Show each time in the visitor's own time zone
+  document.querySelectorAll(".local-time").forEach(function (el) {
+    const date = new Date(el.getAttribute("datetime"));
+    el.textContent = date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  });
+</script>
 {% endblock %}
 
