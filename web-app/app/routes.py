@@ -191,22 +191,29 @@ def register():
     return redirect(url_for("main.login"), code=303)
 
 
-@bp.route("/dashboard", methods=["GET", "POST"])
+@bp.get("/dashboard")
 def dashboard():
-    """Dashboard page."""
-    # TODO: Retrieve published lines from MongoDB.
-    lines = [
-        {
-            "restaurant_name": "Restaurant 1",
-            "wait_minutes": 15,
-            "published_at": published_at.isoformat(),
-        },
-        {
-            "restaurant_name": "Restaurant 2",
-            "wait_minutes": 25,
-            "published_at": published_at.isoformat(),
-        },
-    ]
+    """Show published restaurant wait times."""
+    try:
+        lines = list(
+            db.get_db()
+            .analyses.find(
+                {
+                    "mode": "line",
+                    "restaurant_name": {"$type": "string"},
+                    "published_at": {"$type": "date"},
+                },
+                {"_id": 0, "restaurant_name": 1, "wait_minutes": 1, "published_at": 1},
+            )
+            .sort("published_at", -1)
+            .limit(20)
+        )
+    except PyMongoError:
+        current_app.logger.exception("Could not load the dashboard")
+        return "Could not load the dashboard.", 503
+
+    for line_record in lines:
+        line_record["published_at"] = line_record["published_at"].isoformat()
 
     return render_template("dashboard.html", lines=lines)
 
