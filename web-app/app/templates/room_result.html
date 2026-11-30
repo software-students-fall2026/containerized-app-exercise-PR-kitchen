@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
 <section class="result">
-  <h1>How busy is the room?</h1>
+  <h1>How busy is {{ restaurant_name }}?</h1>
 
   <div class="result-grid">
     <img class="result-photo" src="{{ image_url }}" alt="Submitted Photo" />
@@ -28,9 +28,6 @@
     {% if analysis_id %}
   <form method="post"
         action="{{ url_for('main.publish_analysis', analysis_id=analysis_id) }}">
-    <label>Restaurant name
-      <input type="text" name="restaurant_name" maxlength="80" required />
-    </label>
     <button type="submit">Post</button>
   </form>
   {% else %}

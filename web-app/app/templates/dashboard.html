@@ -15,26 +15,30 @@
 </section>
 <hr />
 <section>
-    <h2>Community Lines</h2>
-    {% for line in lines %}
+    <h2>Community Posts</h2>
+    {% for post in posts %}
 
     <div>
-        <h3>{{ line.restaurant_name }}</h3>
+        <h3>{{ post.restaurant_name }}</h3>
 
-        <p>Estimated wait: {{ line.wait_minutes }} minutes</p>
+        {% if post.mode == "line" %}
+        <p>Estimated wait: {{ post.wait_minutes }} minutes</p>
 
         <p>Time remaining:
-            <span class="timer" data-minutes="{{ line.wait_minutes }}" data-published="{{ line.published_at }}">
-                {{ line.wait_minutes }}
+            <span class="timer" data-minutes="{{ post.wait_minutes }}" data-published="{{ post.published_at }}">
+                {{ post.wait_minutes }}
             </span>
             minutes
         </p>
 
         <a href="/line">Add Time</a>
+        {% else %}
+        <p>Busyness: {{ post.busyness }} ({{ post.people_count }} people)</p>
+        {% endif %}
     </div>
 
     {% else %}
-        <p>No lines have been published yet.</p>
+        <p>Nothing has been posted yet.</p>
     {% endfor %}
 
 </section>

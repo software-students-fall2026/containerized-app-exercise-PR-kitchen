@@ -57,6 +57,14 @@ def _room_inputs():
     return {"capacity": capacity}
 
 
+def _restaurant_name():
+    """Return the restaurant name from the upload form."""
+    name = request.form.get("restaurant_name", "").strip()
+    if not 1 <= len(name) <= 120:
+        raise ValueError("Enter a restaurant name between 1 and 120 characters.")
+    return name
+
+
 def _analysis_id(raw_id):
     """Return the ML client's record id as an ObjectId.
 
@@ -88,6 +96,7 @@ def _submit_analysis(mode, read_inputs, make_result):
 
     try:
         inputs = read_inputs()
+        restaurant_name = _restaurant_name()
     except ValueError as exc:
         return render_template(template, error=str(exc)), 400
 
@@ -109,7 +118,14 @@ def _submit_analysis(mode, read_inputs, make_result):
     try:
         update = db.get_db().analyses.update_one(
             {"_id": analysis_id},
-            {"$set": {**inputs, **result, "user_id": session["user_id"]}},
+            {
+                "$set": {
+                    **inputs,
+                    **result,
+                    "restaurant_name": restaurant_name,
+                    "user_id": session["user_id"],
+                }
+            },
         )
     except PyMongoError:
         current_app.logger.exception("Could not save %s analysis", mode)
@@ -123,6 +139,7 @@ def _submit_analysis(mode, read_inputs, make_result):
         f"{mode}_result.html",
         people_count=people_count,
         image_url=image_url,
+        restaurant_name=restaurant_name,
         analysis_id=str(analysis_id) if update.matched_count else None,
         **inputs,
         **result,
@@ -194,17 +211,25 @@ def register():
 
 @bp.get("/dashboard")
 def dashboard():
-    """Show published restaurant wait times."""
+    """Show published line waits and room busyness."""
     try:
-        lines = list(
+        posts = list(
             db.get_db()
             .analyses.find(
                 {
-                    "mode": "line",
+                    "mode": {"$in": ["line", "room"]},
                     "restaurant_name": {"$type": "string"},
                     "published_at": {"$type": "date"},
                 },
-                {"_id": 0, "restaurant_name": 1, "wait_minutes": 1, "published_at": 1},
+                {
+                    "_id": 0,
+                    "mode": 1,
+                    "restaurant_name": 1,
+                    "wait_minutes": 1,
+                    "busyness": 1,
+                    "people_count": 1,
+                    "published_at": 1,
+                },
             )
             .sort("published_at", -1)
             .limit(20)
@@ -213,10 +238,10 @@ def dashboard():
         current_app.logger.exception("Could not load the dashboard")
         return "Could not load the dashboard.", 503
 
-    for line_record in lines:
-        line_record["published_at"] = line_record["published_at"].isoformat()
+    for post in posts:
+        post["published_at"] = post["published_at"].isoformat()
 
-    return render_template("dashboard.html", lines=lines)
+    return render_template("dashboard.html", posts=posts)
 
 
 @bp.route("/line", methods=["GET", "POST"])
@@ -275,10 +300,6 @@ def publish_analysis(analysis_id):
     if session.get("shareable_analysis_id") != analysis_id:
         return "Open a new analysis result before sharing.", 403
 
-    restaurant_name = request.form.get("restaurant_name", "").strip()
-    if not restaurant_name or len(restaurant_name) > 120:
-        return "Enter a restaurant name between 1 and 120 characters.", 400
-
     try:
         record_id = _analysis_id(analysis_id)
     except ValueError:
@@ -293,12 +314,7 @@ def publish_analysis(analysis_id):
                     "user_id": user_id,
                     "mode": {"$in": ["line", "room"]},
                 },
-                {
-                    "$set": {
-                        "restaurant_name": restaurant_name,
-                        "published_at": datetime.now(timezone.utc),
-                    }
-                },
+                {"$set": {"published_at": datetime.now(timezone.utc)}},
             )
             matched_count = update.matched_count
         except PyMongoError:

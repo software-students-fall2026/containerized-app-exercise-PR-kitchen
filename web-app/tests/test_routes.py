@@ -13,6 +13,7 @@ from app import create_app, routes
 
 ANALYSIS_ID = "64b7f0c2a1b2c3d4e5f60718"
 USER_ID = "student@example.com"
+RESTAURANT = "Joe's Pizza"
 
 
 @pytest.fixture
@@ -63,7 +64,11 @@ def post_photo(client, path, fields):
     """Submit a sample upload through Flask's multipart parser."""
     return client.post(
         path,
-        data={**fields, "image": (BytesIO(b"sample photo"), "photo.jpg")},
+        data={
+            "restaurant_name": RESTAURANT,
+            **fields,
+            "image": (BytesIO(b"sample photo"), "photo.jpg"),
+        },
     )
 
 
@@ -125,7 +130,13 @@ def test_valid_submission(signed_in_client, services, path, fields, saved_fields
 
     update.assert_called_once_with(
         {"_id": ObjectId(ANALYSIS_ID)},
-        {"$set": {**expected_update, "user_id": USER_ID}},
+        {
+            "$set": {
+                **expected_update,
+                "restaurant_name": RESTAURANT,
+                "user_id": USER_ID,
+            }
+        },
     )
 
 
@@ -405,10 +416,7 @@ def test_publish_filters_by_owner(
     with signed_in_client.session_transaction() as login_session:
         login_session["shareable_analysis_id"] = ANALYSIS_ID
 
-    response = signed_in_client.post(
-        f"/analyses/{ANALYSIS_ID}/publish",
-        data={"restaurant_name": "Example Kitchen"},
-    )
+    response = signed_in_client.post(f"/analyses/{ANALYSIS_ID}/publish")
 
     assert response.status_code == expected_status
     update.assert_called_once()
@@ -418,7 +426,7 @@ def test_publish_filters_by_owner(
         "user_id": USER_ID,
         "mode": {"$in": ["line", "room"]},
     }
-    assert changes["$set"]["restaurant_name"] == "Example Kitchen"
+    assert list(changes["$set"]) == ["published_at"]
     if matched_count:
         assert response.headers["Location"] == "/dashboard"
         with signed_in_client.session_transaction() as login_session:
@@ -430,10 +438,7 @@ def test_publish_requires_login(client, monkeypatch):
     get_db = Mock()
     monkeypatch.setattr(routes.db, "get_db", get_db)
 
-    response = client.post(
-        f"/analyses/{ANALYSIS_ID}/publish",
-        data={"restaurant_name": "Example Kitchen"},
-    )
+    response = client.post(f"/analyses/{ANALYSIS_ID}/publish")
 
     assert response.status_code == 303
     assert response.headers["Location"] == "/login"
