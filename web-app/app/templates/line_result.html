@@ -23,12 +23,11 @@
   </div>
     <section class="post-result">
     <h2>Share this wait with others?</h2>
-    <form method="post"
-          action="{{ url_for('main.publish_analysis', analysis_id=analysis_id) }}">
-      <label>Restaurant name
-        <input type="text" name="restaurant_name" maxlength="80" required />
+    <form method="post" action="#">
+      <label>Location
+        <input type="text" name="restaurant_name" maxlength="80" />
       </label>
-      <button type="submit">Post</button>
+      <button type="button">Post</button>
     </form>
     <a href="{{ url_for('main.history') }}">Don't post</a>
   </section>
