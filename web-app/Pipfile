@@ -14,8 +14,8 @@ pytest = "*"
 pytest-flask = "*"
 pytest-cov = "*"
 pylint = "*"
-black = "*"
 mongomock = "*"
+black = "*"
 
 [requires]
 python_version = "3.14"
