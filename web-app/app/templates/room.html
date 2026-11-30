@@ -9,7 +9,11 @@
   <label>Approximate capacity / seats (optional)
     <input type="number" name="capacity" min="1" step="1" />
   </label>
+  <label>Restaurant name
+    <input type="text" name="restaurant_name" required />
+  </label>
   <button type="submit">Check busyness</button>
+  
 </form>
 {% if error %}
   <p role="alert">{{ error }}</p>
