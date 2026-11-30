@@ -3,6 +3,7 @@
 import requests
 
 TIMEOUT_SECONDS = 60
+INVALID_IMAGE_ERRORS = {"data is not a valid image", "image data is empty"}
 
 
 class InvalidImageError(requests.exceptions.RequestException):
@@ -28,7 +29,7 @@ def request_detection(ml_client_url: str, image_file, mode: str) -> dict:
         except ValueError:
             payload = None
 
-        if isinstance(payload, dict) and payload.get("error") == "not a valid image":
+        if isinstance(payload, dict) and payload.get("error") in INVALID_IMAGE_ERRORS:
             raise InvalidImageError("Upload a valid image.")
 
     response.raise_for_status()
