@@ -1,6 +1,11 @@
 # Usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 services:
   ml-client:
+    image: ${DOCKERHUB_USERNAME:-prkitchen}/prkitchen-ml-client:cuda
+    build:
+      context: ./machine-learning-client
+      args:
+        TORCH_VARIANT: cuda
     deploy:
       resources:
         reservations:

@@ -1,0 +1,39 @@
+name: ml-client
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["machine-learning-client/**", ".github/workflows/ml-client.yml", ".github/workflows/docker-publish.yml"]
+  push:
+    branches: [main]
+    paths: ["machine-learning-client/**", ".github/workflows/ml-client.yml", ".github/workflows/docker-publish.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: machine-learning-client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip pipenv
+          pipenv --python "$(which python)"
+          pipenv requirements --dev | grep -v '^-i ' > "$RUNNER_TEMP/requirements.txt"
+          pipenv run pip install --extra-index-url https://download.pytorch.org/whl/cpu -r "$RUNNER_TEMP/requirements.txt"
+      - name: Test with coverage
+        run: pipenv run pytest
+
+  docker:
+    needs: test
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      context: machine-learning-client
+      image: prkitchen-ml-client
+    secrets: inherit

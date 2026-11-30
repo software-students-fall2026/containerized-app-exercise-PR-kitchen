@@ -14,9 +14,15 @@ RUN apt-get update \
 RUN pip install pipenv
 COPY Pipfile Pipfile.lock ./
 
-# Resolve deps so Linux-only CUDA packages missing from the macOS-generated lock get installed
-RUN pipenv requirements > requirements.txt \
-    && pip install -r requirements.txt \
+# pipenv's -i line would override --extra-index-url
+ARG TORCH_VARIANT=cpu
+RUN case "$TORCH_VARIANT" in \
+        cpu) EXTRA_INDEX="--extra-index-url https://download.pytorch.org/whl/cpu" ;; \
+        cuda) EXTRA_INDEX="" ;; \
+        *) echo "TORCH_VARIANT must be cpu or cuda" >&2; exit 1 ;; \
+    esac \
+    && pipenv requirements | grep -v '^-i ' > requirements.txt \
+    && pip install $EXTRA_INDEX -r requirements.txt \
     && rm requirements.txt
 
 COPY . .
