@@ -5,7 +5,15 @@ from math import isfinite
 from base64 import b64encode
 
 from bson import ObjectId
-from flask import Blueprint, current_app, render_template, request, session, redirect
+from flask import (
+    Blueprint,
+    current_app,
+    render_template,
+    request,
+    session,
+    redirect,
+    jsonify,
+)
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
@@ -188,6 +196,16 @@ def history():
         current_app.logger.exception("Could not load analysis history")
         return "Could not load analysis history.", 503
     return render_template("history.html", analyses=analyses)
+
+
+@bp.get("/api/stats")
+def stats():
+    """Return statistics for saved analyses as JSON."""
+    try:
+        return jsonify(db.get_analysis_stats())
+    except PyMongoError:
+        current_app.logger.exception("Could not load analysis statistics")
+        return jsonify(error="Could not load analysis statistics."), 503
 
 
 # TODO: add a POST route (e.g. /analyses/<id>/publish) that saves

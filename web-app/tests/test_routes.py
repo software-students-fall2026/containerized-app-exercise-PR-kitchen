@@ -205,3 +205,49 @@ def test_line_result_page(client, services):
     assert b"data:" in response.data
     detect.assert_called_once()
     update.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        (
+            [
+                {"_id": "line", "count": 2, "avg_wait_minutes": 6.5},
+                {"_id": "room", "count": 3, "avg_people_count": 4.0},
+            ],
+            {
+                "line": {"count": 2, "avg_wait_minutes": 6.5},
+                "room": {"count": 3, "avg_people_count": 4.0},
+            },
+        ),
+        (
+            [],
+            {
+                "line": {"count": 0, "avg_wait_minutes": None},
+                "room": {"count": 0, "avg_people_count": None},
+            },
+        ),
+    ],
+)
+def test_stats(client, monkeypatch, rows, expected):
+    """Return statistics for populated and empty history."""
+    database = Mock()
+    database.analyses.aggregate.return_value = rows
+    monkeypatch.setattr(routes.db, "get_db", lambda: database)
+
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.get_json() == expected
+    database.analyses.aggregate.assert_called_once()
+
+
+def test_stats_database_failure(client, monkeypatch):
+    """Return 503 if MongoDB cannot load statistics."""
+    get_db = Mock(side_effect=PyMongoError("Database unavailable"))
+    monkeypatch.setattr(routes.db, "get_db", get_db)
+
+    response = client.get("/api/stats")
+
+    assert response.status_code == 503
+    assert response.get_json() == {"error": "Could not load analysis statistics."}
