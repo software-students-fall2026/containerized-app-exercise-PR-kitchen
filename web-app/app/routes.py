@@ -282,27 +282,30 @@ def publish_analysis(analysis_id):
     try:
         record_id = _analysis_id(analysis_id)
     except ValueError:
-        return "Analysis not found.", 404
+        record_id = None
 
-    try:
-        update = db.get_db().analyses.update_one(
-            {
-                "_id": record_id,
-                "user_id": user_id,
-                "mode": {"$in": ["line", "room"]},
-            },
-            {
-                "$set": {
-                    "restaurant_name": restaurant_name,
-                    "published_at": datetime.now(timezone.utc),
-                }
-            },
-        )
-    except PyMongoError:
-        current_app.logger.exception("Could not publish analysis %s", analysis_id)
-        return "Could not publish the analysis.", 503
+    matched_count = 0
+    if record_id is not None:
+        try:
+            update = db.get_db().analyses.update_one(
+                {
+                    "_id": record_id,
+                    "user_id": user_id,
+                    "mode": {"$in": ["line", "room"]},
+                },
+                {
+                    "$set": {
+                        "restaurant_name": restaurant_name,
+                        "published_at": datetime.now(timezone.utc),
+                    }
+                },
+            )
+            matched_count = update.matched_count
+        except PyMongoError:
+            current_app.logger.exception("Could not publish analysis %s", analysis_id)
+            return "Could not publish the analysis.", 503
 
-    if not update.matched_count:
+    if not matched_count:
         return "Analysis not found.", 404
 
     session.pop("shareable_analysis_id", None)
