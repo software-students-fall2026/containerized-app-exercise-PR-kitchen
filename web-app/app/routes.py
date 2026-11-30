@@ -14,7 +14,7 @@ from flask import (
     redirect,
     jsonify,
 )
-from pymongo.errors import PyMongoError
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from requests.exceptions import RequestException
 
 from . import db, estimates, ml_api
