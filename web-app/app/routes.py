@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from math import isfinite
 
+from bson import ObjectId
 from flask import Blueprint, current_app, render_template, request
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
@@ -48,8 +49,22 @@ def _room_inputs():
     return {"capacity": capacity}
 
 
+def _analysis_id(raw_id):
+    """Return the ML client's record id as an ObjectId.
+
+    ``ObjectId(None)`` makes a new id instead of failing, so check first.
+    """
+    if not isinstance(raw_id, str) or not ObjectId.is_valid(raw_id):
+        raise ValueError(f"invalid analysis id: {raw_id!r}")
+    return ObjectId(raw_id)
+
+
 def _submit_analysis(mode, read_inputs, make_result):
-    """Validate a submission, request a count, and save the result."""
+    """Validate a submission, request a count, and save the estimate.
+
+    The ML client saves the detection itself; the user's inputs and the
+    estimate are added to that same record.
+    """
     template = f"{mode}.html"
     image = request.files.get("image")
     if not image or not image.filename:
@@ -66,24 +81,21 @@ def _submit_analysis(mode, read_inputs, make_result):
         )
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
+        analysis_id = _analysis_id(detection["id"])
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
 
     result = make_result(people_count, **inputs)
     try:
-        db.get_db().analyses.insert_one(
-            {
-                "mode": mode,
-                "people_count": people_count,
-                "created_at": datetime.now(timezone.utc),
-                **inputs,
-                **result,
-            }
+        update = db.get_db().analyses.update_one(
+            {"_id": analysis_id}, {"$set": {**inputs, **result}}
         )
     except PyMongoError:
         current_app.logger.exception("Could not save %s analysis", mode)
         return render_template(template, error="Could not save the analysis."), 503
+    if update.matched_count == 0:
+        current_app.logger.warning("Analysis %s not found in MongoDB", analysis_id)
 
     return render_template(template, people_count=people_count, **result)
 

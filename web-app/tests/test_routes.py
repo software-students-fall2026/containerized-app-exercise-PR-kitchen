@@ -4,10 +4,13 @@ from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from bson import ObjectId
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
 from app import create_app, routes
+
+ANALYSIS_ID = "64b7f0c2a1b2c3d4e5f60718"
 
 
 @pytest.fixture
@@ -19,16 +22,16 @@ def app():
 @pytest.fixture(name="services")
 def mock_services(monkeypatch):
     """Replace the ML and database calls used by the routes."""
-    detect = Mock(return_value={"people_count": 4})
-    insert = Mock()
+    detect = Mock(return_value={"id": ANALYSIS_ID, "people_count": 4})
+    update = Mock(return_value=Mock(matched_count=1))
     recent = Mock(return_value=[])
     database = Mock()
-    database.analyses.insert_one = insert
+    database.analyses.update_one = update
 
     monkeypatch.setattr(routes.ml_api, "request_detection", detect)
     monkeypatch.setattr(routes.db, "get_db", Mock(return_value=database))
     monkeypatch.setattr(routes.db, "get_recent_analyses", recent)
-    return detect, insert, recent
+    return detect, update, recent
 
 
 def post_photo(client, path, fields):
@@ -71,9 +74,10 @@ def test_get_pages(client, path):
     ],
 )
 def test_valid_submission(client, services, path, fields, saved_fields):
-    """Send the photo to ML and save the calculated analysis."""
-    detect, insert, _ = services
-    detect.return_value = {"people_count": saved_fields["people_count"]}
+    """Send the photo to ML and add the estimate to its saved record."""
+    detect, update, _ = services
+    people_count = saved_fields.pop("people_count")
+    detect.return_value = {"id": ANALYSIS_ID, "people_count": people_count}
 
     response = post_photo(client, path, fields)
 
@@ -84,22 +88,19 @@ def test_valid_submission(client, services, path, fields, saved_fields):
     assert image.filename == "photo.jpg"
     assert mode == path[1:]
 
-    insert.assert_called_once()
-    record = insert.call_args.args[0]
-    assert record["mode"] == mode
-    assert record["created_at"].utcoffset().total_seconds() == 0
-    for field, value in saved_fields.items():
-        assert record[field] == value
+    update.assert_called_once_with(
+        {"_id": ObjectId(ANALYSIS_ID)}, {"$set": saved_fields}
+    )
 
 
 @pytest.mark.parametrize("path", ["/line", "/room"])
 def test_missing_photo(client, services, path):
     """Reject a submission without a photo before calling ML."""
-    detect, insert, _ = services
+    detect, update, _ = services
 
     assert client.post(path, data={}).status_code == 400
     detect.assert_not_called()
-    insert.assert_not_called()
+    update.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -114,38 +115,57 @@ def test_missing_photo(client, services, path):
 )
 def test_invalid_input(client, services, path, fields):
     """Reject invalid form values before starting detection."""
-    detect, insert, _ = services
+    detect, update, _ = services
 
     assert post_photo(client, path, fields).status_code == 400
     detect.assert_not_called()
-    insert.assert_not_called()
+    update.assert_not_called()
 
 
 def test_detection_failure(client, services):
     """Return 502 when the ML service request fails."""
-    detect, insert, _ = services
+    detect, update, _ = services
     detect.side_effect = RequestException("ML unavailable")
 
     assert post_photo(client, "/room", {}).status_code == 502
-    insert.assert_not_called()
+    update.assert_not_called()
 
 
-def test_invalid_detection_result(client, services):
-    """Reject an invalid people count from the ML service."""
-    detect, insert, _ = services
-    detect.return_value = {"people_count": -1}
+@pytest.mark.parametrize(
+    "detection",
+    [
+        {"id": ANALYSIS_ID, "people_count": -1},
+        {"people_count": 4},
+        {"id": "not-an-object-id", "people_count": 4},
+        {"id": None, "people_count": 4},
+        {"id": 12345, "people_count": 4},
+    ],
+)
+def test_invalid_detection_result(client, services, detection):
+    """Reject a bad count or id from the ML service."""
+    detect, update, _ = services
+    detect.return_value = detection
 
     assert post_photo(client, "/room", {}).status_code == 502
-    insert.assert_not_called()
+    update.assert_not_called()
 
 
 def test_save_failure(client, services):
     """Return 503 when MongoDB cannot save the analysis."""
-    _, insert, _ = services
-    insert.side_effect = PyMongoError("Write failed")
+    _, update, _ = services
+    update.side_effect = PyMongoError("Write failed")
 
     assert post_photo(client, "/room", {}).status_code == 503
-    insert.assert_called_once()
+    update.assert_called_once()
+
+
+def test_missing_analysis_record(client, services, caplog):
+    """Still show the result, but log it, if the ML record is not found."""
+    _, update, _ = services
+    update.return_value = Mock(matched_count=0)
+
+    assert post_photo(client, "/room", {}).status_code == 200
+    assert "not found in MongoDB" in caplog.text
 
 
 def test_history(client, services, monkeypatch):
