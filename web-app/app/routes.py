@@ -221,6 +221,8 @@ def dashboard():
 @bp.route("/line", methods=["GET", "POST"])
 def line():
     """Count people in a line and estimate the wait."""
+    if not session.get("user_id"):
+        return redirect(url_for("main.login"), code=303)
     if request.method == "POST":
         return _submit_analysis("line", _line_inputs, _line_result)
     return render_template("line.html")
