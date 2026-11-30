@@ -229,6 +229,7 @@ def test_line_result_page(client, services):
     ],
 )
 
+
 def test_stats(client, monkeypatch, rows, expected):
     """Return statistics for populated and empty history."""
     database = Mock()
