@@ -118,6 +118,8 @@ def _submit_analysis(mode, read_inputs, make_result):
         return render_template(template, error="Could not save the analysis."), 503
     if update.matched_count == 0:
         current_app.logger.warning("Analysis %s not found in MongoDB", analysis_id)
+    if update.matched_count:
+        session["shareable_analysis_id"] = str(analysis_id)
 
     return render_template(
         f"{mode}_result.html",
