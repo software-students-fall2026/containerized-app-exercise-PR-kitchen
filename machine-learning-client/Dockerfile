@@ -14,9 +14,16 @@ RUN apt-get update \
 RUN pip install pipenv
 COPY Pipfile Pipfile.lock ./
 
-# Resolve deps so Linux-only CUDA packages missing from the macOS-generated lock get installed
-RUN pipenv requirements > requirements.txt \
-    && pip install -r requirements.txt \
+# cpu (default): small CPU-only torch. cuda: NVIDIA GPU build, see docker-compose.gpu.yml
+# The "-i" line pipenv writes would override the extra index, so it is dropped.
+ARG TORCH_VARIANT=cpu
+RUN case "$TORCH_VARIANT" in \
+        cpu) EXTRA_INDEX="--extra-index-url https://download.pytorch.org/whl/cpu" ;; \
+        cuda) EXTRA_INDEX="" ;; \
+        *) echo "TORCH_VARIANT must be cpu or cuda" >&2; exit 1 ;; \
+    esac \
+    && pipenv requirements | grep -v '^-i ' > requirements.txt \
+    && pip install $EXTRA_INDEX -r requirements.txt \
     && rm requirements.txt
 
 COPY . .
