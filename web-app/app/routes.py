@@ -169,7 +169,7 @@ def register():
     if not 8 <= len(password) <= 128:
         message = "Use a password between 8 and 128 characters."
         return render_template("register.html", error=message), 400
-    
+
     try:
         db.get_db().users.insert_one(
             {
