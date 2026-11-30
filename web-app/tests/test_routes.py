@@ -34,6 +34,12 @@ def mock_services(monkeypatch):
     monkeypatch.setattr(routes.db, "get_recent_analyses", recent)
     return detect, update, recent
 
+@pytest.fixture
+def signed_in_client(client):
+    """Return a test client with an active login session."""
+    with client.session_transaction() as login_session:
+        login_session["user_id"] = "student@example.com"
+    return client
 
 def post_photo(client, path, fields):
     """Submit a sample upload through Flask's multipart parser."""
