@@ -206,6 +206,7 @@ def test_line_result_page(client, services):
     detect.assert_called_once()
     update.assert_called_once()
 
+
 @pytest.mark.parametrize(
     ("rows", "expected"),
     [
@@ -228,8 +229,6 @@ def test_line_result_page(client, services):
         ),
     ],
 )
-
-
 def test_stats(client, monkeypatch, rows, expected):
     """Return statistics for populated and empty history."""
     database = Mock()
