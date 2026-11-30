@@ -2,14 +2,20 @@
 
 from datetime import datetime, timezone
 from math import isfinite
+from base64 import b64encode
 
-from flask import Blueprint, current_app, render_template, request, jsonify
+from bson import ObjectId
+from flask import Blueprint, current_app, render_template, request, session, redirect, jsonify
 from pymongo.errors import PyMongoError
 from requests.exceptions import RequestException
 
 from . import db, estimates, ml_api
 
 bp = Blueprint("main", __name__)
+
+# Temporary publication time for placeholder lines !!! before we get time upload time from mongodb,
+# so timestamp is created when the server starts
+published_at = datetime.now(timezone.utc)
 
 
 def _line_inputs():
@@ -44,8 +50,30 @@ def _room_inputs():
     return {"capacity": capacity}
 
 
+def _analysis_id(raw_id):
+    """Return the ML client's record id as an ObjectId.
+
+    ``ObjectId(None)`` makes a new id instead of failing, so check first.
+    """
+    if not isinstance(raw_id, str) or not ObjectId.is_valid(raw_id):
+        raise ValueError(f"invalid analysis id: {raw_id!r}")
+    return ObjectId(raw_id)
+
+
+def _image_data_url(image):
+    """Return the uploaded image as a data URL so the result page can show it."""
+    data = image.read()
+    image.seek(0)
+    mimetype = image.mimetype or "image/jpeg"
+    return f"data:{mimetype};base64,{b64encode(data).decode('ascii')}"
+
+
 def _submit_analysis(mode, read_inputs, make_result):
-    """Validate a submission, request a count, and save the result."""
+    """Validate a submission, request a count, and save the estimate.
+
+    The ML client saves the detection itself; the user's inputs and the
+    estimate are added to that same record.
+    """
     template = f"{mode}.html"
     image = request.files.get("image")
     if not image or not image.filename:
@@ -56,32 +84,36 @@ def _submit_analysis(mode, read_inputs, make_result):
     except ValueError as exc:
         return render_template(template, error=str(exc)), 400
 
+    image_url = _image_data_url(image)
     try:
         detection = ml_api.request_detection(
             current_app.config["ML_CLIENT_URL"], image, mode
         )
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
+        analysis_id = _analysis_id(detection["id"])
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
 
     result = make_result(people_count, **inputs)
     try:
-        db.get_db().analyses.insert_one(
-            {
-                "mode": mode,
-                "people_count": people_count,
-                "created_at": datetime.now(timezone.utc),
-                **inputs,
-                **result,
-            }
+        update = db.get_db().analyses.update_one(
+            {"_id": analysis_id}, {"$set": {**inputs, **result}}
         )
     except PyMongoError:
         current_app.logger.exception("Could not save %s analysis", mode)
         return render_template(template, error="Could not save the analysis."), 503
+    if update.matched_count == 0:
+        current_app.logger.warning("Analysis %s not found in MongoDB", analysis_id)
 
-    return render_template(template, people_count=people_count, **result)
+    return render_template(
+        f"{mode}_result.html",
+        people_count=people_count,
+        image_url=image_url,
+        **inputs,
+        **result,
+    )
 
 
 def _line_result(people_count, avg_service_minutes):
@@ -102,6 +134,33 @@ def _room_result(people_count, capacity):
 def index():
     """Render the landing page."""
     return render_template("index.html")
+
+
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    """Register page."""
+    # TODO: Create the user account in MongoDB
+    return render_template("register.html")
+
+
+@bp.route("/dashboard", methods=["GET", "POST"])
+def dashboard():
+    """Dashboard page."""
+    # TODO: Retrieve published lines from MongoDB.
+    lines = [
+        {
+            "restaurant_name": "Restaurant 1",
+            "wait_minutes": 15,
+            "published_at": published_at.isoformat(),
+        },
+        {
+            "restaurant_name": "Restaurant 2",
+            "wait_minutes": 25,
+            "published_at": published_at.isoformat(),
+        },
+    ]
+
+    return render_template("dashboard.html", lines=lines)
 
 
 @bp.route("/line", methods=["GET", "POST"])
@@ -139,3 +198,21 @@ def stats():
     except PyMongoError:
         current_app.logger.exception("Could not load analysis statistics")
         return jsonify(error="Could not load analysis statistics."), 503
+# TODO: add a POST route (e.g. /analyses/<id>/publish) that saves
+# restaurant_name and published_at on the analysis, then redirects to the
+# dashboard. The Post button on line_result.html / room_result.html is UI-only
+# until this exists; it also needs the analysis id passed to those templates.
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    """Log in page (front end only; authentication not wired up yet)."""
+    # TODO (POST): check email/password against MongoDB and start a session.
+    return render_template("login.html")
+
+
+@bp.post("/logout")
+def logout():
+    """Log out the current user."""
+    session.clear()
+    return redirect("/")

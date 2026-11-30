@@ -1,5 +1,17 @@
 # PR Kitchen
 
+[![web-app](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
+[![ml-client](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
+
+A web app that takes user uploaded photos of lines and estimates wait times. 
+
+Team Members:
+- [Jade Leong](https://github.com/jade-leong)
+- [Risha Chada](https://github.com/rishachada)
+- [Sanjana Chauhan](https://github.com/schauhans)
+- [Seth DeRusha](https://github.com/sethderusha)
+- [Yufei Huang](https://github.com/yufeiihuang)
+
 ## Setup
 
 ### Prerequisites
@@ -19,7 +31,13 @@ cp env.example .env
 docker compose up --build
 ```
 
-The web app runs at <http://localhost:5000>.
+The web app runs at <http://localhost:5050>.
+
+The ML client uses a CPU-only build of PyTorch by default, which is what runs on Macs (containers can't use the Mac's GPU). On a machine with an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), you can use the GPU build instead:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+```
  
 ### Run locally
 
@@ -33,7 +51,7 @@ pipenv run python -m ml_client.app
 # in another terminal
 cd web-app
 pipenv install --dev
-pipenv run flask --app app run --port 5000
+pipenv run flask --app app run --port 5050
 ```
 
 ## Database

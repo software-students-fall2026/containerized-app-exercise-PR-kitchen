@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | PR Kitchen{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dashboard.css" />
+{% endblock %}
+
+{% block content %}
+
+<h1>Dashboard</h1>
+
+<section>
+    <h2>Estimation Tools</h2>
+    <a class="dashboard-button" href="/line">Estimate wait time</a>
+    <a class="dashboard-button" href="/room">Check busyness</a>
+</section>
+<hr />
+<section>
+    <h2>Community Lines</h2>
+    {% for line in lines %}
+
+    <div>
+        <h3>{{ line.restaurant_name }}</h3>
+
+        <p>Estimated wait: {{ line.wait_minutes }} minutes</p>
+
+        <p>Time remaining:
+            <span class="timer" data-minutes="{{ line.wait_minutes }}" data-published="{{ line.published_at }}">
+                {{ line.wait_minutes }}
+            </span>
+            minutes
+        </p>
+
+        <a href="/line">Add Time</a>
+    </div>
+
+    {% else %}
+        <p>No lines have been published yet.</p>
+    {% endfor %}
+
+</section>
+
+<script>
+    function updateTimers() {
+        const timers = document.querySelectorAll(".timer");
+
+        timers.forEach(function(timer) {
+            const waitMinutes = Number(timer.dataset.minutes);
+            const publishedAt = new Date(timer.dataset.published);
+
+            const elapsedMinutes =
+                (Date.now() - publishedAt.getTime()) / 60000;
+
+            const remainingMinutes = Math.max(
+                0,
+                Math.ceil(waitMinutes - elapsedMinutes)
+            );
+
+            timer.textContent = remainingMinutes;
+        });
+    }
+
+    updateTimers();
+    setInterval(updateTimers, 1000);
+</script>
+
+{% endblock %}

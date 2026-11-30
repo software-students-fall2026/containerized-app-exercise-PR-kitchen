@@ -1,11 +1,44 @@
 {% extends "base.html" %}
 {% block title %}History | PR Kitchen{% endblock %}
-{% block content %}
-<h1>Recent analyses</h1>
-<!-- TODO: render the analyses list / dashboard -->
-{% for analysis in analyses %}
-<p>{{ analysis }}</p>
-{% else %}
-<p>No analyses yet.</p>
-{% endfor %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/history.css" />
 {% endblock %}
+{% block content %}
+
+<h1>My Profile</h1>
+<form method="post" action="/logout">
+    <button type="submit">Logout</button>
+</form>
+
+<p>View your previous restaurant and line estimates.</p>
+<hr />
+
+{% for analysis in analyses %}
+
+<div class="history-post">
+    <h2>{{ analysis.restaurant_name }}</h2>
+
+    <p>Date: {{ analysis.created_at }}</p>
+
+    {% if analysis.mode == "line" %}
+        <p>Estimated wait: {{ analysis.wait_minutes }} minutes</p>
+    {% elif analysis.mode == "room" %}
+        <p>Restaurant busyness: {{ analysis.busyness }}</p>
+    {% endif %}
+
+    {% if analysis.published %}
+        <p>Posted to community feed</p>
+    {% else %}
+        <p>Private</p>
+    {% endif %}
+</div>
+
+
+{% else %}
+    <p>You have no previous analyses.</p>
+{% endfor %}
+<a class="history-button" href="/dashboard">Back to dashboard</a>
+
+{% endblock %}
+
