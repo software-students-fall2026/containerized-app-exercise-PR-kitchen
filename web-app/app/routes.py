@@ -149,9 +149,44 @@ def index():
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
-    """Register page."""
-    # TODO: Create the user account in MongoDB
-    return render_template("register.html")
+    """Create an account and send the user to the login page."""
+    if request.method == "GET":
+        return render_template("register.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    local, separator, domain = email.partition("@")
+    if (
+        not separator
+        or not local
+        or not domain
+        or "@" in domain
+        or any(char.isspace() for char in email)
+        or len(email) > 254
+    ):
+        return render_template("register.html", error="Enter a valid email."), 400
+
+    if not 8 <= len(password) <= 128:
+        message = "Use a password between 8 and 128 characters."
+        return render_template("register.html", error=message), 400
+
+    try:
+        db.get_db().users.insert_one(
+            {
+                "_id": email,
+                "email": email,
+                "password_hash": generate_password_hash(password),
+            }
+        )
+    except DuplicateKeyError:
+        message = "An account already exists for that email."
+        return render_template("register.html", error=message), 409
+    except PyMongoError:
+        current_app.logger.exception("Could not register user")
+        return render_template("register.html", error="Registration is unavailable."), 503
+
+    return redirect(url_for("main.login"), code=303)
 
 
 @bp.route("/dashboard", methods=["GET", "POST"])
