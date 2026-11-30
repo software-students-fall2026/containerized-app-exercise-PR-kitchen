@@ -19,6 +19,8 @@ from requests.exceptions import RequestException
 
 from . import db, estimates, ml_api
 
+from werkzeug.security import check_password_hash
+
 bp = Blueprint("main", __name__)
 
 # Temporary publication time for placeholder lines !!! before we get time upload time from mongodb,
@@ -100,8 +102,7 @@ def _submit_analysis(mode, read_inputs, make_result):
         people_count = detection["people_count"]
         estimates.check_count("people_count", people_count)
         analysis_id = _analysis_id(detection["id"])
-    except ml_api.InvalidImageError as exc:
-        return render_template(template, error=str(exc)), 400
+    
     except (RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("People detection failed for %s", mode)
         return render_template(template, error="Could not analyze the photo."), 502
