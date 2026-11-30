@@ -10,7 +10,7 @@ from requests.exceptions import RequestException
 
 from app import create_app, routes
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 ANALYSIS_ID = "64b7f0c2a1b2c3d4e5f60718"
 
@@ -253,3 +253,4 @@ def test_stats_database_failure(client, monkeypatch):
 
     assert response.status_code == 503
     assert response.get_json() == {"error": "Could not load analysis statistics."}
+
