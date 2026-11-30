@@ -1,4 +1,10 @@
 # PR Kitchen
+Team Members:
+- [Jade Leong](https://github.com/jade-leong)
+- [Risha Chada](https://github.com/rishachada)
+- [Sanjana Chauhan](https://github.com/schauhans)
+- [Seth DeRusha](https://github.com/sethderusha)
+- [Yufei Huang](https://github.com/yufeiihuang)
 
 ## Setup
 
