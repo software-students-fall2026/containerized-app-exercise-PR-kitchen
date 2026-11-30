@@ -3,7 +3,9 @@
 [![web-app](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
 [![ml-client](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
 
-A web app that takes user uploaded photos of lines and estimates wait times. 
+This web app estimates restaurant wait times and room busyness from uploaded photos. For a line photo, the app counts the people in line and combines that count with the average service time you enter to estimate your wait. For a room photo, it counts the people and estimates how busy the room is, using the seating capacity if you provide it.
+
+The app runs in three Docker containers. Flask serves the web interface, a YOLO-based machine learning service detects people, and MongoDB stores analyses for the history page.
 
 Team Members:
 - [Jade Leong](https://github.com/jade-leong)
