@@ -15,6 +15,10 @@ The app runs in three Docker containers. Flask serves the web interface, a YOLO-
 - [Seth DeRusha](https://github.com/sethderusha)
 - [Yufei Huang](https://github.com/yufeiihuang)
 
+## Task board
+
+[PR Kitchen task board](https://github.com/orgs/software-students-fall2026/projects/106)
+
 ## Setup
 
 ### Prerequisites
