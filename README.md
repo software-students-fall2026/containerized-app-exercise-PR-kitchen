@@ -1,13 +1,14 @@
 # PR Kitchen
 
-[![web-app](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
-[![ml-client](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
+[![Web app CI](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/web-app.yml)
+[![ML client CI](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-PR-kitchen/actions/workflows/ml-client.yml)
 
-This web app estimates restaurant wait times and room busyness from uploaded photos. For a line photo, the app counts the people in line and combines that count with the average service time you enter to estimate your wait. For a room photo, it counts the people and estimates how busy the room is, using the seating capacity if you provide it.
+PR Kitchen estimates restaurant wait times and room busyness from uploaded photos. For a line photo, the app counts the people in line and uses the average service time you enter to estimate your wait. For a room photo, it counts the people and estimates how busy the room is, using the seating capacity if you provide it.
 
 The app runs in three Docker containers. Flask serves the web interface, a YOLO-based machine learning service detects people, and MongoDB stores analyses for the history page.
 
-Team Members:
+## Team members
+
 - [Jade Leong](https://github.com/jade-leong)
 - [Risha Chada](https://github.com/rishachada)
 - [Sanjana Chauhan](https://github.com/schauhans)
@@ -18,52 +19,67 @@ Team Members:
 
 ### Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- For local development: Python 3.14 and [pipenv](https://pipenv.pypa.io/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine with Docker Compose
+- Python 3.14 and [Pipenv](https://pipenv.pypa.io/) for local Python development
 
 ### Configure
- 
+
+From the repository root, copy the example configuration:
+
 ```bash
 cp env.example .env
 ```
 
+In Windows PowerShell, use `Copy-Item env.example .env`.
+
 ### Run with Docker
- 
+
+From the repository root, run:
+
 ```bash
 docker compose up --build
 ```
 
-The web app runs at <http://localhost:5050>.
+Open <http://localhost:5050>.
 
-The ML client uses a CPU-only build of PyTorch by default, which is what runs on Macs (containers can't use the Mac's GPU). On a machine with an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), you can use the GPU build instead:
+The ML client uses a CPU-only build of PyTorch by default. On a machine with an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), you can use the GPU build:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 ```
- 
+
 ### Run locally
+
+Start MongoDB:
 
 ```bash
 docker run --name mongodb -d -p 27017:27017 mongo
+```
 
+From the repository root, start the ML client:
+
+```bash
 cd machine-learning-client
-pipenv install --dev
+pipenv sync --dev
 pipenv run python -m ml_client.app
+```
 
-# in another terminal
+In another terminal, start from the repository root and run the web app:
+
+```bash
 cd web-app
-pipenv install --dev
+pipenv sync --dev
 pipenv run flask --app app run --port 5050
 ```
 
-## Database
+Open <http://localhost:5050>.
 
-The database is MongoDB, run in a Docker container from MongoDB's official image.
+## Database and configuration
 
-- **With Docker Compose:** `docker compose up --build` starts the database along with the other containers.
-- **Locally:** start it with `docker run --name mongodb -d -p 27017:27017 mongo` (see "Run locally" above).
-The database settings are in `.env` (copied from `env.example`):
+Docker Compose starts MongoDB using the official MongoDB image. For local development, use the MongoDB container from the **Run locally** section.
 
-- `MONGO_URI`: the database address (`mongodb://localhost:27017`). Docker Compose sets this to `mongodb://mongodb:27017` for the containers.
-- `MONGO_DBNAME`: the database name (`prkitchen`).
-No starter data is needed. The database starts empty, and the machine learning client adds results as photos are analyzed.
+- `MONGO_URI` sets the MongoDB address. Use `mongodb://localhost:27017` when running the Python services locally. Docker Compose uses `mongodb://mongodb:27017` inside the containers.
+- `MONGO_DBNAME` sets the database name. The default is `prkitchen`.
+- `ML_CLIENT_URL` tells Flask where to reach the ML service. The local default is `http://localhost:5001`.
+
+No starter data is needed. The database starts empty and gains records as photos are analyzed.
